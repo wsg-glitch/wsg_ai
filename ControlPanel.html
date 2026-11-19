@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <style>
+    :root {
+      --bg: #0c1322;
+      --surface: #131d33;
+      --surface-2: #19253f;
+      --line: #25365a;
+      --text: #e8eef8;
+      --muted: #8696b3;
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, .14);
+      --wait: #fbbf24;
+      --wait-bg: rgba(251, 191, 36, .14);
+      --busy: #34d399;
+      --busy-bg: rgba(52, 211, 153, .14);
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      padding: 16px; min-width: 250px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* 상단 바 */
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .topbar h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+    .lamp { width: 8px; height: 8px; border-radius: 50%; background: #3a4a6b; transition: background .2s; }
+    .lamp.on { background: var(--ok); animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: .35; } }
+
+    /* 서비스 탭 */
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab { display: flex; align-items: center; gap: 7px; padding: 6px 12px; background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-radius: 8px; }
+    .tab:hover { background: var(--surface-2); color: var(--text); }
+    .tab.on { background: var(--surface-2); color: var(--text); border-color: #3d5385; }
+    .tab .dot, .sec-title .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .tab .cnt { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .tab-add { border-style: dashed; background: transparent; }
+
+    /* 서비스별 다음 추천 */
+    .next-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .next-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0;
+      padding: 12px 16px; background: var(--surface);
+      border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 12px;
+    }
+    .next-item.is-wait { border-left-color: var(--wait); }
+    .next-item.is-none { border-left-color: var(--line); }
+    .n-label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+    .n-label .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .n-id { font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .n-sub { margin-top: 3px; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .n-clock { flex: none; font-size: 22px; font-weight: 700; color: var(--wait); }
+
+    /* 서비스 구역 */
+    .sec { margin-bottom: 18px; }
+    .sec-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 2px 0 8px; }
+    .sec-title { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 800; }
+    .sec-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .mini { display: flex; align-items: center; gap: 5px; padding: 3px 9px; background: var(--surface-2); border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--muted); }
+    .mini i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .mini b { color: var(--text); }
+
+    /* 툴바 */
+    .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+    .toolbar .hint { margin-left: auto; color: var(--muted); font-size: 11px; }
+    button { font-family: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 8px 13px; font-size: 12px; font-weight: 700; transition: background .15s, transform .08s; }
+    button:active { transform: scale(.97); }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--busy); outline-offset: 2px; }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-primary:hover { background: #2f6fdb; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); }
+    .btn-ghost:hover { background: #22325a; }
+
+    /* 카드 */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+    .card {
+      position: relative; display: flex; flex-direction: column; gap: 7px; min-width: 0;
+      padding: 10px 12px; background: var(--surface);
+      border: 1px solid var(--line); border-radius: 12px;
+    }
+    .last-use { margin: 8px 0 0; font-size: 11.5px; color: var(--muted); }
+    .last-use b { color: var(--text, inherit); font-weight: 600; }
+    .chat-line { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
+    .chat-info { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-info b { color: var(--text); font-weight: 600; }
+    /* 카드 아래: 계정별 최근 대화 카드(최대 5개) */
+    .sub-head { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .grid-recent { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+    .rcard { gap: 5px; }
+    .rcard .card-top { margin-bottom: 2px; }
+    .rcard .id-name { font-size: 13.5px; }
+    .rcard .rbr { flex: none; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .rcard.s-wait .rank, .rcard.s-ok .rank, .rcard.s-busy .rank { color: var(--muted); }
+    .recent-row { display: flex; gap: 8px; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+    .recent-row .rt { flex: none; }
+    .recent-row .rn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+    .recent-none { font-size: 11.5px; color: var(--muted); }
+    .card.first { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
+    .card.first.s-wait { border-color: var(--wait); box-shadow: 0 0 0 1px var(--wait) inset; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .id-wrap { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .rank { flex: none; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .id-name { min-width: 0; font-size: 15px; font-weight: 800; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* 상태 표시: 버튼과 같은 크기·모양 */
+    .pill { flex: none; padding: 5px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; white-space: nowrap; border: 1px solid transparent; }
+    .pill.ok, .pill.busy { background: var(--ok-bg); color: var(--ok); border-color: rgba(52, 211, 153, .25); }
+    .pill.wait { background: var(--wait-bg); color: var(--wait); border-color: rgba(251, 191, 36, .25); }
+    .task { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .cd-box { display: flex; flex-direction: column; gap: 5px; }
+    .cd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 18px; font-weight: 800; color: var(--wait); letter-spacing: -.01em; }
+    .cd-sub { color: var(--muted); font-size: 11px; font-weight: 500; }
+    .bar { height: 3px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+    .bar > span { display: block; height: 100%; width: 0; background: var(--wait); border-radius: 3px; transition: width 1s linear; }
+
+    .actions { display: flex; gap: 6px; margin-top: auto; }
+    .actions button { flex: 1 1 0; min-width: 0; padding: 5px 4px; font-size: 12px; border-radius: 7px; border: 1px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* 사용/미사용: 사용 중이면 진하게, 아니면 연하게 */
+    .b-use { background: var(--ok-bg); color: #7fd9b6; border-color: rgba(52, 211, 153, .25); }
+    .b-use:hover { background: rgba(52, 211, 153, .24); }
+    .b-use.on { background: var(--ok); color: #05281c; border-color: var(--ok); }
+    .b-use.on:hover { background: #2bc08a; }
+    .b-use:disabled { cursor: default; opacity: .55; transform: none; }
+    .b-use:disabled:hover { background: var(--ok-bg); }
+    /* 대기설정: 대기 중이면 진하게, 아니면 연하게 */
+    .b-wait { background: var(--wait-bg); color: #e3b84a; border-color: rgba(251, 191, 36, .25); }
+    .b-wait:hover { background: rgba(251, 191, 36, .24); }
+    .b-wait.on { background: var(--wait); color: #3a2600; border-color: var(--wait); }
+    .b-wait.on:hover { background: #eab308; }
+
+    .empty { grid-column: 1 / -1; padding: 28px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; }
+
+    /* 이력 */
+    .log { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+    .log h3 { margin: 0 0 8px; font-size: 13px; }
+    .log-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    .arrow { color: var(--muted); padding: 0 4px; }
+    .st-ok { color: var(--ok); } .st-wait { color: var(--wait); } .st-busy { color: var(--busy); }
+
+    /* 모달 */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(5, 10, 20, .7); justify-content: center; align-items: center; z-index: 100; padding: 12px; }
+    .modal { width: 380px; max-width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+    .modal h3 { margin: 0 0 14px; font-size: 15px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .field input, .field select { width: 100%; padding: 9px 10px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; font-family: inherit; color-scheme: dark; }
+    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    .presets button { background: var(--surface-2); color: var(--text); padding: 8px 0; }
+    .presets button:hover { background: #22325a; }
+
+    /* 시간 선택기 (오전/오후 · 시 · 분) */
+    .tp-wrap { position: relative; }
+    .tp-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 9px 10px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; font-weight: 500; text-align: left; }
+    .tp-btn:hover, .tp-btn.on { border-color: #3d5385; }
+    .tp-btn .tp-ic { color: var(--muted); font-size: 11px; }
+    .tp-pop { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; background: var(--surface-2); border: 1px solid #3d5385; border-radius: 10px; padding: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); user-select: none; -webkit-user-select: none; }
+    .tp-pop.up { top: auto; bottom: calc(100% + 4px); }
+    .tp-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .tp-col { position: relative; height: 170px; overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
+    .tp-col.tp-ap { overflow: visible; height: auto; align-self: start; }
+    .tp-it { padding: 7px 0; text-align: center; border-radius: 6px; cursor: pointer; font-variant-numeric: tabular-nums; }
+    .tp-it:hover { background: #22325a; }
+    .tp-it.sel { background: var(--ok); color: #06281c; font-weight: 700; }
+    .tp-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+    .tp-hint { color: var(--muted); font-size: 11px; }
+    .tp-foot button { padding: 6px 14px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .modal-actions .btn-primary { flex: 1; }
+
+    /* 토스트 */
+    .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; padding: 10px 16px; border-radius: 10px; background: #e8eef8; color: #0c1322; font-weight: 700; font-size: 12px; transition: all .25s; z-index: 200; max-width: 90vw; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.err { background: var(--danger); color: #2b0606; }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    @media (max-width: 520px) { .n-id { font-size: 20px; } body { padding: 10px; } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>AI 계정 통합 운영 관제</h1>
+    <div class="topbar-right">
+      <span class="num" id="liveClock"></span>
+      <span class="lamp" id="lamp" title="서버 동기화 중"></span>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="next-bar" id="nextBar"></div>
+
+  <div class="toolbar">
+    <button class="btn-primary" data-top="addId">+ 신규 ID 등록</button>
+    <button class="btn-ghost" data-top="refresh">새로고침</button>
+    <span class="hint">정렬: 사용 가능(대기가 일찍 풀린 순) → 대기 짧은 순 → 긴 순 → 사용 중</span>
+  </div>
+
+  <div id="sections"></div>
+
+  <div class="log">
+    <h3>최근 변경 이력</h3>
+    <div class="log-wrap">
+      <table>
+        <thead><tr><th>시간</th><th>ID</th><th>최근 대화</th><th>상태 변경</th><th>비고</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 대기 설정 -->
+  <div class="modal-bg" id="waitModal">
+    <div class="modal">
+      <h3 id="waitTitle">대기 설정</h3>
+      <input type="hidden" id="waitId">
+      <div class="field"><label for="waitDate">재사용 예정일</label><input type="date" id="waitDate"></div>
+      <div class="field">
+        <label for="waitTime">재사용 예정 시간</label>
+        <div class="tp-wrap">
+          <input type="hidden" id="waitTime">
+          <button type="button" class="tp-btn" id="tpBtn"><span id="tpLabel">--:--</span><span class="tp-ic">▼</span></button>
+          <div class="tp-pop" id="tpPop" style="display:none">
+            <div class="tp-cols">
+              <div class="tp-col tp-ap" id="tpAp"><div class="tp-it" data-v="AM">오전</div><div class="tp-it" data-v="PM">오후</div></div>
+              <div class="tp-col" id="tpHr"></div>
+              <div class="tp-col" id="tpMn"></div>
+            </div>
+            <div class="tp-foot"><span class="tp-hint">시·분을 더블클릭하면 바로 선택 완료</span><button type="button" class="btn-primary" id="tpOk">확인</button></div>
+          </div>
+        </div>
+        <div class="presets">
+          <button type="button" data-add="30">+30분</button>
+          <button type="button" data-add="60">+1시간</button>
+          <button type="button" data-add="180">+3시간</button>
+          <button type="button" data-add="300">+5시간</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="waitSave">대기 저장</button>
+        <button class="btn-ghost" id="waitRelease" style="display:none">대기 해제</button>
+        <button class="btn-ghost" data-close="waitModal">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 신규 ID -->
+  <div class="modal-bg" id="idModal">
+    <div class="modal">
+      <h3>신규 ID 등록</h3>
+      <div class="field"><label for="newSvc">서비스</label><select id="newSvc"></select></div>
+      <div class="field"><label for="newId">계정 ID</label><input type="text" id="newId" placeholder="예: 새계정1"></div>
+      <div class="field"><label for="newStatus">초기 상태</label>
+        <select id="newStatus"><option value="사용 가능">사용 가능</option><option value="사용 중">사용 중</option></select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="idSave">등록</button>
+        <button class="btn-ghost" data-close="idModal">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 서비스 추가 -->
+  <div class="modal-bg" id="svcModal">
+    <div class="modal">
+      <h3>서비스 추가</h3>
+      <div class="field"><label for="newSvcName">서비스 이름</label><input type="text" id="newSvcName" placeholder="예: ChatGPT" maxlength="20"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="svcSave">추가</button>
+        <button class="btn-ghost" data-close="svcModal">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var S = { accounts: [], logs: [], services: [] };
+    var view = "all";          // "all" 또는 서비스 이름
+    var ver = 0;               // 화면에서 직접 바꾼 횟수 (동기화 결과가 이를 덮어쓰지 않도록)
+    var queue = [];            // 서버 전송 대기열 (한 번에 하나씩 순서대로)
+    var running = false;
+    var loading = false;
+    var FALLBACK_WINDOW_MS = 5 * 3600000; // 진행 막대 기준(대기 시작 시각을 모를 때만)
+    var SVC_COLORS = ["#60a5fa", "#c084fc", "#f472b6", "#22d3ee", "#a3e635", "#fb923c"];
+
+    /* ───── 유틸 ───── */
+    function $(id) { return document.getElementById(id); }
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function nowStr() {
+      var d = new Date();
+      return d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+    }
+    function findAcc(key) { return S.accounts.find(function (a) { return a.key === key; }); }
+    function svcColor(name) {
+      var i = S.services.indexOf(name);
+      return SVC_COLORS[(i < 0 ? 0 : i) % SVC_COLORS.length];
+    }
+    function logId(a) { return a.service === "Claude" ? a.id : a.service + " / " + a.id; }
+
+    // 서버에서 받은 데이터를 화면용으로 정리 (같은 ID가 서비스마다 있어도 구분되도록 key 부여)
+    function setData(d) {
+      d.accounts.forEach(function (a) {
+        a.service = a.service || "Claude";
+        a.key = a.service + "::" + a.id;
+      });
+      d.services = d.services || [];
+      d.accounts.forEach(function (a) { if (d.services.indexOf(a.service) === -1) d.services.push(a.service); });
+      S = d;
+      if (view !== "all" && S.services.indexOf(view) === -1) view = "all";
+      renderAll();
+    }
+
+    function parseDT(a) {
+      if (!a.resumeDate || !a.resumeTime) return null;
+      var p = a.resumeDate.split("-"), t = a.resumeTime.split(":");
+      var ms = new Date(+p[0], +p[1] - 1, +p[2], +t[0], +t[1], 0).getTime();
+      return isNaN(ms) ? null : ms;
+    }
+    // 대기 중인 계정의 해제 예정 시각
+    function targetMs(a) { return a.status === "사용 대기" ? parseDT(a) : null; }
+    // 대기가 풀린 시각 (대기 이력이 없으면 가장 오래 쉰 것으로 취급)
+    function releasedMs(a) { var t = parseDT(a); return t == null ? -Infinity : t; }
+    // 대기를 설정한 시각(마지막 변경 시각)
+    function startMs(a) {
+      var m = String(a.lastChecked || "").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime() : null;
+    }
+    function stampMs(str) {
+      var m = String(str || "").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime() : null;
+    }
+    // 최종사용 일시: 9열 값, 없으면 (사용 중인 카드에 한해) 마지막 변경 시각
+    function lastUsedMs(a) {
+      var t = stampMs(a.lastUsed);
+      if (t == null && a.status === "사용 중") t = startMs(a);
+      return t;
+    }
+    function fmtFull(ms) {
+      var d = new Date(ms);
+      return d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
+    function fmtClock(ms) {
+      var s = Math.max(0, Math.floor(ms / 1000));
+      return pad(Math.floor(s / 3600)) + ":" + pad(Math.floor(s % 3600 / 60)) + ":" + pad(s % 60);
+    }
+    function fmtAt(ms) {
+      var d = new Date(ms), n = new Date();
+      var same = d.toDateString() === n.toDateString();
+      return (same ? "" : pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + " ") + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
+    function cls(status) { return status === "사용 가능" ? "ok" : status === "사용 대기" ? "wait" : "busy"; }
+
+    /* ───── 정렬 (서비스별로 각각) ─────
+       1) 사용 중   : '사용'을 늦게 누른 카드가 맨 앞
+       2) 사용 가능 : 사용 가능이 된 시각이 빠른 카드(오래 쉰 카드)가 앞
+                      · 대기가 풀려서 된 경우  → 대기가 풀린 시각
+                      · 사용 → 미사용으로 돌린 경우 → 미사용을 누른 시각
+       3) 사용 대기 : 해제까지 남은 시간이 짧은 카드가 앞 */
+    var AVAILABLE_NEWEST_FIRST = false;   // true 로 바꾸면 사용 가능도 "최근에 된 카드"가 앞
+
+    function tier(a) { return a.status === "사용 중" ? 0 : a.status === "사용 가능" ? 1 : 2; }
+    // 사용 버튼을 누른 시각 (= 상태가 사용 중으로 바뀐 시각)
+    function usedMs(a) { var t = startMs(a); return t == null ? -Infinity : t; }
+    // 사용 가능이 된 시각
+    function availableMs(a) {
+      var lc = startMs(a);
+      if (/^사용 종료/.test(a.note || "") && lc != null) return lc;   // 사용 → 미사용: 미사용 누른 시각
+      var t = parseDT(a);                                    // 대기 해제: 풀린 시각
+      if (t != null) return t;
+      return lc != null ? lc : -Infinity;
+    }
+    function sortedAccounts(svc) {
+      return S.accounts.filter(function (a) { return a.service === svc; }).sort(function (a, b) {
+        var ta = tier(a), tb = tier(b);
+        if (ta !== tb) return ta - tb;
+        var x, y;
+        if (ta === 0) {                       // 사용 중: 사용을 늦게 누른 것 먼저
+          x = usedMs(b); y = usedMs(a);
+        } else if (ta === 1) {                // 사용 가능: 사용 가능이 된 시각 순
+          x = availableMs(a); y = availableMs(b);
+          if (AVAILABLE_NEWEST_FIRST) { var tmp = x; x = y; y = tmp; }
+        } else {                              // 대기: 해제 예정이 빠른 것 먼저
+          x = targetMs(a); y = targetMs(b);
+          x = x == null ? Infinity : x;
+          y = y == null ? Infinity : y;
+        }
+        if (x !== y) return x < y ? -1 : 1;
+        return a.id.localeCompare(b.id, "ko");
+      });
+    }
+    function viewServices() { return view === "all" ? S.services : [view]; }
+
+    /* ───── 서버 전송 대기열 ───── */
+    function setLamp() { $("lamp").classList.toggle("on", running || loading); }
+
+    function enqueue(fn, arg, done) {
+      queue.push({ fn: fn, arg: arg, done: done });
+      runQueue();
+    }
+    function runQueue() {
+      if (running || !queue.length) return;
+      running = true; setLamp();
+      var job = queue.shift();
+      google.script.run
+        .withSuccessHandler(function (res) {
+          running = false; setLamp();
+          if (job.done) job.done(res);
+          runQueue();
+        })
+        .withFailureHandler(function (err) {
+          running = false; setLamp();
+          toast((err && err.message) ? err.message : "서버 오류", true);
+          queue = [];
+          loadData(true);       // 실패하면 시트 기준으로 화면 복구
+        })[job.fn](job.arg);
+    }
+
+    function loadData(force) {
+      if (!force && (running || queue.length || loading)) return;
+      loading = true; setLamp();
+      var myVer = ver;
+      google.script.run
+        .withSuccessHandler(function (d) {
+          loading = false; setLamp();
+          if (!force && (myVer !== ver || running || queue.length)) return;
+          setData(d);
+        })
+        .withFailureHandler(function (err) {
+          loading = false; setLamp();
+          toast("불러오기 실패: " + ((err && err.message) || ""), true);
+        })
+        .getDashboardData();
+    }
+
+    /* ───── 화면에서 즉시 반영(낙관적 업데이트) ───── */
+    function localChange(a, patch, note) {
+      var old = a.status;
+      Object.keys(patch).forEach(function (k) { a[k] = patch[k]; });
+      a.lastChecked = nowStr();
+      a.note = note;
+      // 상태가 바뀐 변경은 모두 이력에 기록 (사용/미사용 포함)
+      if (old !== a.status) {
+        var d = new Date();
+        S.logs.unshift({
+          date: d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()),
+          time: pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()),
+          id: logId(a), task: a.lastTitle || "", oldStatus: old, newStatus: a.status, note: note
+        });
+        S.logs = S.logs.slice(0, 15);
+      }
+      ver++;
+    }
+
+    function setSimple(key, status, note) {
+      var a = findAcc(key);
+      if (!a || a.status === status) return;
+      var patch = { status: status };
+      if (status === "사용 중") patch.lastUsed = nowStr();
+      var fromWait = a.status === "사용 대기";
+      if (fromWait) {                         // 대기를 직접 풀면 "풀린 시각"을 지금으로 기록
+        var d = new Date();
+        patch.resumeDate = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        patch.resumeTime = pad(d.getHours()) + ":" + pad(d.getMinutes());
+      }
+      localChange(a, patch, note);
+      renderAll();
+      enqueue("updateStatusSimple", { id: a.id, service: a.service, status: status, note: note, release: fromWait ? "manual" : "" });
+    }
+
+    /* ───── 렌더링 ───── */
+    function renderAll() {
+      renderTabs();
+
+      var svcs = viewServices();
+      var nextHtml = "", secHtml = "";
+      svcs.forEach(function (svc) {
+        var list = sortedAccounts(svc);
+        var ok = list.filter(function (a) { return a.status === "사용 가능"; });
+        var wait = list.filter(function (a) { return a.status === "사용 대기"; });
+        var busy = list.filter(function (a) { return a.status === "사용 중"; });
+        nextHtml += nextHtmlFor(svc, ok, wait);
+
+        secHtml += '<section class="sec"><div class="sec-head"><div class="sec-title"><span class="dot" style="background:' + svcColor(svc) + '"></span>' + esc(svc) + '</div>' +
+          '<div class="sec-chips">' +
+          '<span class="mini"><i style="background:var(--ok)"></i>사용 가능 <b class="num">' + ok.length + '</b></span>' +
+          '<span class="mini"><i style="background:var(--wait)"></i>대기 <b class="num">' + wait.length + '</b></span>' +
+          '<span class="mini"><i style="background:var(--busy)"></i>사용 중 <b class="num">' + busy.length + '</b></span>' +
+          '</div></div><div class="grid">' +
+          (list.length ? list.map(function (a, i) { return cardHtml(a, i, a === (ok[0] || wait[0])); }).join("") :
+            '<div class="empty">' + esc(svc) + ' 계정이 없습니다. 위의 “신규 ID 등록”으로 추가하세요.</div>') +
+          '</div>' +
+          (list.length ? '<div class="sub-head">최근 대화 <span style="font-weight:500">(계정별 최대 5개)</span></div><div class="grid grid-recent">' +
+            list.map(function (a, i) { return recentCardHtml(a, i); }).join("") + '</div>' : '') +
+          '</section>';
+      });
+      if (!svcs.length) secHtml = '<div class="empty">서비스가 없습니다. “+ 서비스 추가”로 만들어 주세요.</div>';
+      $("nextBar").innerHTML = nextHtml;
+      $("sections").innerHTML = secHtml;
+
+      $("logBody").innerHTML = S.logs.map(function (l) {
+        return "<tr><td class='num'>" + esc(l.date) + " " + esc(l.time) + "</td><td><b>" + esc(l.id) + "</b></td><td>" + esc(l.task) +
+          "</td><td><span class='st-" + cls(l.oldStatus) + "'>" + esc(l.oldStatus) + "</span><span class='arrow'>→</span><span class='st-" + cls(l.newStatus) + "'>" + esc(l.newStatus) + "</span></td><td>" + esc(l.note) + "</td></tr>";
+      }).join("");
+
+      tick();
+    }
+
+    function renderTabs() {
+      var html = '<button class="tab' + (view === "all" ? " on" : "") + '" data-tab="all">전체 <span class="cnt num">' + S.accounts.length + '</span></button>';
+      S.services.forEach(function (svc) {
+        var n = S.accounts.filter(function (a) { return a.service === svc; }).length;
+        html += '<button class="tab' + (view === svc ? " on" : "") + '" data-tab="' + esc(svc) + '"><span class="dot" style="background:' + svcColor(svc) + '"></span>' + esc(svc) + ' <span class="cnt num">' + n + '</span></button>';
+      });
+      html += '<button class="tab tab-add" data-top="addSvc">+ 서비스 추가</button>';
+      $("tabs").innerHTML = html;
+    }
+
+    function nextHtmlFor(svc, ok, wait) {
+      var dot = '<span class="dot" style="background:' + svcColor(svc) + '"></span>';
+      if (ok.length) {
+        return '<div class="next-item"><div style="min-width:0"><div class="n-label">' + dot + esc(svc) + ' · 지금 쓸 ID</div>' +
+          '<div class="n-id" title="' + esc(ok[0].id) + '">' + esc(ok[0].id) + '</div>' +
+          '<div class="n-sub">' + (ok[0].lastTitle ? esc(ok[0].lastTitle) + " · " : "") + '사용 가능 ' + ok.length + '개</div></div></div>';
+      }
+      if (wait.length) {
+        var t = targetMs(wait[0]);
+        return '<div class="next-item is-wait"><div style="min-width:0"><div class="n-label">' + dot + esc(svc) + ' · 가장 먼저 열리는 ID</div>' +
+          '<div class="n-id" title="' + esc(wait[0].id) + '">' + esc(wait[0].id) + '</div>' +
+          '<div class="n-sub">' + (t ? fmtAt(t) + "에 사용 가능" : "해제 시간 미설정") + '</div></div>' +
+          '<div class="n-clock num" data-nkey="' + esc(wait[0].key) + '"></div></div>';
+      }
+      return '<div class="next-item is-none"><div style="min-width:0"><div class="n-label">' + dot + esc(svc) + ' · 다음에 쓸 ID</div>' +
+        '<div class="n-id" style="font-size:16px;color:var(--muted)">사용할 수 있는 ID가 없어요</div>' +
+        '<div class="n-sub">사용 중인 계정이 끝나면 여기에 표시됩니다.</div></div></div>';
+    }
+
+    // 카드 아래에 나오는 "계정별 최근 대화" 카드 (위 카드와 같은 순서)
+    function recentCardHtml(a, i) {
+      var c = cls(a.status), id = esc(a.id);
+      var rows = (a.recent && a.recent.length)
+        ? a.recent.map(function (r) {
+            return '<div class="recent-row" title="' + esc(r.title) + '"><span class="rt num">' + esc(r.time) + '</span><span class="rn">' + esc(r.title) + '</span></div>';
+          }).join('')
+        : '<div class="recent-none">최근 대화 없음</div>';
+      return '<div class="card rcard s-' + c + '">' +
+        '<div class="card-top"><div class="id-wrap"><span class="rank num">#' + (i + 1) + '</span><span class="id-name" title="' + id + '">' + id + '</span>' +
+        (a.chatBrowser ? '<span class="rbr">· ' + esc(a.chatBrowser) + '</span>' : '') + '</div>' +
+        '<span class="pill ' + c + '">' + esc(a.status) + '</span></div>' + rows + '</div>';
+    }
+
+    function cardHtml(a, i, isFirst) {
+      var c = cls(a.status);
+      var first = isFirst ? " first" : "";
+      var id = esc(a.id), key = esc(a.key);
+      var isBusy = a.status === "사용 중";
+      var isWait = a.status === "사용 대기";
+      var cd = isWait
+        ? '<div class="cd-box"><div class="cd num" data-cd="' + key + '"></div><div class="bar"><span data-bar="' + key + '"></span></div></div>'
+        : '';
+
+      var lu = '';
+      if (!isWait) {
+        var lt = lastUsedMs(a);
+        lu = '<div class="last-use">최종사용 <b class="num">' + (lt != null ? fmtFull(lt) : '기록 없음') + '</b></div>';
+      }
+
+      var ch = '';
+      if (!isWait) {
+        ch = '<div class="chat-line"><span class="chat-info">최근사용 <b class="num">' + (a.lastChat ? esc(a.lastChat) : '-') + '</b>' + (a.chatBrowser ? ' · <b>' + esc(a.chatBrowser) + '</b>' : '') + '</span></div>';
+      }
+
+      // 마지막으로 상태를 바꾼 브라우저 (비고 끝의 " · 브라우저/기기")
+      return '<div class="card s-' + c + first + '">' +
+        '<div class="card-top"><div class="id-wrap"><span class="rank num">#' + (i + 1) + '</span><span class="id-name" title="' + id + '">' + id + '</span></div>' +
+        '<span class="pill ' + c + '">' + esc(a.status) + '</span></div>' +
+        '<div class="task" title="' + esc(a.lastTitle || '') + '">' + (a.lastTitle ? esc(a.lastTitle) : '최근 대화 없음') + '</div>' +
+        cd + lu + ch +
+        '<div class="actions">' +
+          '<button class="b-use' + (isBusy ? ' on' : '') + '" data-act="toggle" data-key="' + key + '">사용/미사용</button>' +
+          '<button class="b-wait' + (isWait ? ' on' : '') + '" data-act="wait" data-key="' + key + '">대기설정</button>' +
+        '</div></div>';
+    }
+
+    /* ───── 1초마다: 시계, 카운트다운, 자동 해제 ───── */
+    function tick() {
+      var now = Date.now();
+      $("liveClock").textContent = new Date(now).toLocaleString("ko-KR");
+
+      // 시간이 지난 대기 계정은 즉시 사용 가능으로 전환 (한 번만)
+      var released = false;
+      S.accounts.forEach(function (a) {
+        var t = targetMs(a);
+        if (t != null && t <= now) {
+          localChange(a, { status: "사용 가능" }, "대기 시간 종료, 자동 전환");   // 풀린 시각 = 예정 시각 유지
+          enqueue("updateStatusSimple", { id: a.id, service: a.service, status: "사용 가능", note: "대기 시간 종료, 자동 전환", release: "auto" });
+          released = true;
+        }
+      });
+      if (released) { renderAll(); toast("대기가 끝난 ID가 사용 가능으로 바뀌었어요"); return; }
+
+      S.accounts.forEach(function (a) {
+        if (a.status !== "사용 대기") return;
+        var t = targetMs(a);
+        var k = CSS.escape(a.key);
+        var el = document.querySelector('[data-cd="' + k + '"]');
+        var bar = document.querySelector('[data-bar="' + k + '"]');
+        if (!el) return;
+        if (t == null) { el.innerHTML = '<span class="cd-sub">해제 시간 미설정</span>'; return; }
+        var left = t - now;
+        el.innerHTML = fmtClock(left) + '<span class="cd-sub">' + fmtAt(t) + ' 해제</span>';
+        if (bar) {
+          var st = startMs(a);
+          var total = (st != null && st < t) ? t - st : FALLBACK_WINDOW_MS;
+          bar.style.width = Math.max(0, Math.min(100, (1 - left / total) * 100)) + "%";
+        }
+      });
+
+      document.querySelectorAll("[data-nkey]").forEach(function (el) {
+        var h = findAcc(el.dataset.nkey), ht = h ? targetMs(h) : null;
+        el.textContent = ht ? fmtClock(ht - now) : "";
+      });
+    }
+
+    /* ───── 이벤트 ───── */
+    $("sections").addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-act]");
+      if (!btn) return;
+      var key = btn.dataset.key, act = btn.dataset.act;
+      if (act === "toggle") {
+        var a = findAcc(key);
+        if (!a) return;
+        if (a.status === "사용 대기") { toast("대기 중에는 사용/미사용을 바꿀 수 없어요. 대기 시간이 끝나면 자동으로 풀립니다.", true); return; }
+        if (a.status === "사용 중") setSimple(key, "사용 가능", "사용 종료");
+        else setSimple(key, "사용 중", "사용 시작");
+      }
+      else if (act === "wait") openWait(key);
+    });
+
+    document.addEventListener("click", function (e) {
+      var tb = e.target.closest("[data-tab]");
+      if (tb) { view = tb.dataset.tab; renderAll(); return; }
+      var t = e.target.closest("[data-top]");
+      if (t) {
+        var k = t.dataset.top;
+        if (k === "addId") openAddId();
+        else if (k === "addSvc") openAddSvc();
+        else if (k === "refresh") { loadData(true); }
+        return;
+      }
+      var c = e.target.closest("[data-close]");
+      if (c) { closeModal(c.dataset.close); return; }
+      var p = e.target.closest("[data-add]");
+      if (p) { addMinutes(+p.dataset.add); return; }
+      if (e.target.classList && e.target.classList.contains("modal-bg")) closeModal(e.target.id);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") ["waitModal", "idModal", "svcModal"].forEach(closeModal);
+    });
+
+    function openModal(id) { $(id).style.display = "flex"; }
+    function closeModal(id) { $(id).style.display = "none"; }
+
+
+    /* ───── 시간 선택기: 오전/오후 · 시 · 분 ───── */
+    var tp = { ap: "AM", h: 12, m: 0 };
+    (function buildTp() {
+      var h = "", m = "", i;
+      for (i = 1; i <= 12; i++) h += '<div class="tp-it" data-v="' + i + '">' + pad(i) + "</div>";
+      for (i = 0; i < 60; i += 5) m += '<div class="tp-it" data-v="' + i + '">' + pad(i) + "</div>";
+      $("tpHr").innerHTML = h; $("tpMn").innerHTML = m;
+    })();
+    function tpApply() {                       // 선택값 → 숨김 input(24시간 HH:MM) + 표시 갱신
+      var H = (tp.h % 12) + (tp.ap === "PM" ? 12 : 0);
+      $("waitTime").value = pad(H) + ":" + pad(tp.m);
+      $("tpLabel").textContent = (tp.ap === "PM" ? "오후 " : "오전 ") + pad(tp.h) + ":" + pad(tp.m);
+      tpMark();
+    }
+    function tpMark() {
+      [["tpAp", tp.ap], ["tpHr", String(tp.h)], ["tpMn", String(tp.m)]].forEach(function (p) {
+        var items = $(p[0]).children;
+        for (var i = 0; i < items.length; i++) items[i].classList.toggle("sel", items[i].dataset.v === p[1]);
+      });
+    }
+    function setWaitTime(hhmm) {
+      var p = String(hhmm || "").split(":"), H = parseInt(p[0], 10), M = parseInt(p[1], 10);
+      if (isNaN(H) || isNaN(M)) { var n = new Date(); H = n.getHours(); M = n.getMinutes(); }
+      M = Math.ceil(M / 5) * 5;                // 5분 단위로 올림 (예: 14:27 → 14:30)
+      if (M >= 60) { M = 0; H = (H + 1) % 24; }
+      tp.ap = H >= 12 ? "PM" : "AM"; tp.h = (H % 12) === 0 ? 12 : H % 12; tp.m = M;
+      tpApply();
+    }
+    function tpScroll() {
+      ["tpHr", "tpMn"].forEach(function (id) {
+        var col = $(id), sel = col.querySelector(".sel");
+        if (sel) col.scrollTop = sel.offsetTop - col.clientHeight / 2 + sel.offsetHeight / 2;
+      });
+    }
+    function tpOpen() {
+      var pop = $("tpPop");
+      pop.style.display = "block"; $("tpBtn").classList.add("on");
+      pop.classList.remove("up");
+      var r = pop.getBoundingClientRect();     // 아래 공간이 모자라면 위로 펼침
+      if (r.bottom > window.innerHeight - 8) pop.classList.add("up");
+      tpMark(); tpScroll();
+    }
+    function tpClose() { $("tpPop").style.display = "none"; $("tpBtn").classList.remove("on"); }
+    $("tpBtn").addEventListener("click", function () { $("tpPop").style.display === "none" ? tpOpen() : tpClose(); });
+    $("tpOk").addEventListener("click", tpClose);
+    $("tpPop").addEventListener("click", function (e) {
+      var it = e.target.closest(".tp-it"); if (!it) return;
+      var col = it.parentNode.id, v = it.dataset.v;
+      if (col === "tpAp") tp.ap = v;           // 오전/오후는 선택만 하고 절대 해제되지 않음
+      else if (col === "tpHr") tp.h = +v;
+      else if (col === "tpMn") tp.m = +v;
+      tpApply();
+    });
+    $("tpPop").addEventListener("dblclick", function (e) {   // 시·분 더블클릭 → 선택 완료, 창 닫힘
+      var it = e.target.closest(".tp-it");
+      if (it && it.parentNode.id !== "tpAp") tpClose();
+    });
+    document.addEventListener("click", function (e) {         // 바깥 클릭: 현재 선택값 유지한 채 닫기
+      if ($("tpPop").style.display !== "none" && !e.target.closest(".tp-wrap")) tpClose();
+    });
+
+    /* 대기 설정 */
+    function openWait(key) {
+      var a = findAcc(key); if (!a) return;
+      $("waitId").value = a.key;
+      $("waitTitle").textContent = "[" + a.service + " / " + a.id + "] 대기 설정";
+      var d = new Date();
+      var nowD = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      var nowT = pad(d.getHours()) + ":" + pad(d.getMinutes());
+      var waiting = a.status === "사용 대기";
+      // 이미 대기 중인 카드는 설정된 예정 시각을, 그 외에는 오늘 날짜·현재 시간을 채웁니다.
+      $("waitDate").value = (waiting && a.resumeDate) ? a.resumeDate : nowD;
+      tpClose();
+      setWaitTime((waiting && a.resumeTime) ? a.resumeTime : nowT);
+      $("waitRelease").style.display = a.status === "사용 대기" ? "" : "none";
+      openModal("waitModal");
+    }
+    function addMinutes(mins) {
+      var d = new Date(Date.now() + mins * 60000);
+      $("waitDate").value = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      setWaitTime(pad(d.getHours()) + ":" + pad(d.getMinutes()));
+    }
+    $("waitRelease").addEventListener("click", function () {
+      var key = $("waitId").value;
+      closeModal("waitModal");
+      setSimple(key, "사용 가능", "대기 해제");
+    });
+    $("waitSave").addEventListener("click", function () {
+      var key = $("waitId").value, date = $("waitDate").value, time = $("waitTime").value;
+      if (!date || !time) { toast("날짜와 시간을 모두 입력해 주세요", true); return; }
+      var a = findAcc(key); if (!a) return;
+      var note = "대기 설정 (" + time + " 해제 예정)";
+      closeModal("waitModal");
+      localChange(a, { status: "사용 대기", resumeDate: date, resumeTime: time }, note);
+      renderAll();
+      enqueue("updateAccountStatus", { id: a.id, service: a.service, status: "사용 대기", resumeDate: date, resumeTime: time, note: note });
+    });
+
+    /* 신규 ID */
+    function openAddId() {
+      $("newId").value = "";
+      $("newSvc").innerHTML = S.services.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
+      if (view !== "all") $("newSvc").value = view;
+      openModal("idModal");
+      $("newId").focus();
+    }
+    $("idSave").addEventListener("click", function () {
+      var id = $("newId").value.trim(), svc = $("newSvc").value;
+      if (!svc) { toast("서비스를 먼저 추가해 주세요", true); return; }
+      if (!id) { toast("계정 ID를 입력해 주세요", true); return; }
+      if (findAcc(svc + "::" + id)) { toast("이미 " + svc + "에 등록된 ID예요", true); return; }
+      var payload = { id: id, service: svc, status: $("newStatus").value };
+      closeModal("idModal");
+      ver++;
+      enqueue("addNewAccount", payload, function (d) { setData(d); toast("등록했어요: " + svc + " / " + id); });
+    });
+
+    /* 서비스 추가 (ChatGPT 등 나중에 추가 가능) */
+    function openAddSvc() {
+      $("newSvcName").value = "";
+      openModal("svcModal");
+      $("newSvcName").focus();
+    }
+    $("svcSave").addEventListener("click", function () {
+      var name = $("newSvcName").value.trim();
+      if (!name) { toast("서비스 이름을 입력해 주세요", true); return; }
+      if (S.services.some(function (n) { return n.toLowerCase() === name.toLowerCase(); })) { toast("이미 있는 서비스예요", true); return; }
+      closeModal("svcModal");
+      ver++;
+      enqueue("addService", name, function (d) { view = name; setData(d); toast("서비스를 추가했어요: " + name); });
+    });
+
+    /* 토스트 */
+    var toastTimer;
+    function toast(msg, isErr) {
+      var t = $("toast");
+      t.textContent = msg;
+      t.className = "toast show" + (isErr ? " err" : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+    }
+
+    /* 시작 */
+    setInterval(tick, 1000);
+    setInterval(function () { loadData(false); }, 45000);   // 다른 곳에서 시트를 고쳐도 반영
+    loadData(true);
+  </script>
+</body>
+</html>
