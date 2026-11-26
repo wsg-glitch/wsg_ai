@@ -35,7 +35,7 @@
 
     /* 상단 바 */
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .topbar h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+    .topbar h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
     .topbar-right { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
     .lamp { width: 8px; height: 8px; border-radius: 50%; background: #3a4a6b; transition: background .2s; }
     .lamp.on { background: var(--ok); animation: pulse 1s infinite; }
@@ -92,13 +92,10 @@
       padding: 10px 12px; background: var(--surface);
       border: 1px solid var(--line); border-radius: 12px;
     }
-    .last-use { margin: 8px 0 0; font-size: 11.5px; color: var(--muted); }
-    .last-use b { color: var(--text, inherit); font-weight: 600; }
     .chat-line { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
     .chat-info { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .chat-info b { color: var(--text); font-weight: 600; }
     /* 카드 아래: 계정별 최근 대화 카드(최대 5개) */
-    .sub-head { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
     .grid-recent { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
     .rcard { gap: 5px; }
     .rcard .card-top { margin-bottom: 2px; }
@@ -109,6 +106,45 @@
     .recent-row .rt { flex: none; }
     .recent-row .rn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
     .recent-none { font-size: 11.5px; color: var(--muted); }
+    /* 계정별 메모 (체크하면 비활성 · 정리하면 처리내역으로 보관) */
+    .memo { margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; }
+    .memo-h { display: flex; align-items: center; gap: 8px; }
+    .memo-t { color: var(--wait); font-weight: 700; }
+    .memo-n { color: var(--muted); font-size: 11px; }
+    .memo-h .pbtn { margin-left: auto; }
+    .memo-row { display: flex; align-items: flex-start; gap: 6px; line-height: 1.5; }
+    .mchk { flex: none; margin: 2px 0 0; accent-color: var(--ok); cursor: pointer; }
+    .mtx { flex: 1; min-width: 0; color: var(--text); word-break: break-word; }
+    .mat { flex: none; color: var(--muted); font-size: 11px; }
+    .memo-row.done .mtx { color: var(--muted); text-decoration: line-through; }
+    .memo-row.done .mat { text-decoration: line-through; }
+    .mx { flex: none; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; }
+    .mx:hover { color: var(--danger); }
+    .me { flex: none; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; line-height: 1; padding: 1px 2px; }
+    .me:hover { color: var(--text); }
+    .memo-edit { display: flex; flex-direction: column; gap: 6px; padding: 4px 0; }
+    .memo-add { display: flex; flex-direction: column; gap: 6px; }
+    .pflag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; flex: none; }
+    .pflag.bad { color: var(--danger); background: rgba(248, 113, 113, .14); }
+    .pin { width: 100%; box-sizing: border-box; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--text); font: inherit; font-size: 12px; }
+    .pin:focus { outline: 2px solid var(--busy); outline-offset: 1px; }
+    .plan-btns { display: flex; gap: 6px; }
+    .pbtn { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 6px; padding: 2px 9px; font-size: 11px; cursor: pointer; }
+    .pbtn:hover { color: var(--text); border-color: var(--muted); }
+    .pbtn.ok { color: var(--ok); border-color: var(--ok); }
+    .mbadge { flex: none; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: #fbbf24; background: var(--wait-bg); }
+    /* 메모 처리내역 창 */
+    .modal.wide { width: 760px; }
+    .mh-wrap { max-height: 56vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+    .mh-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .mh-table th { position: sticky; top: 0; background: var(--surface-2); color: var(--muted); text-align: left; padding: 7px 9px; font-weight: 700; }
+    .mh-table td { padding: 7px 9px; border-top: 1px solid var(--line); vertical-align: top; }
+    .mh-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .mh-kind.done { color: var(--ok); font-weight: 700; }
+    .mh-kind.del { color: var(--muted); }
+    .mh-empty { padding: 22px; text-align: center; color: var(--muted); }
+    .mh-filter { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+    .mh-filter select { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: inherit; }
     .card.first { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
     .card.first.s-wait { border-color: var(--wait); box-shadow: 0 0 0 1px var(--wait) inset; }
     .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -119,7 +155,39 @@
     .pill { flex: none; padding: 5px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; white-space: nowrap; border: 1px solid transparent; }
     .pill.ok, .pill.busy { background: var(--ok-bg); color: var(--ok); border-color: rgba(52, 211, 153, .25); }
     .pill.wait { background: var(--wait-bg); color: var(--wait); border-color: rgba(251, 191, 36, .25); }
-    .task { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .task { color: var(--text); font-size: 14px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; min-height: 2.7em;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+    .task.none { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+    .memo-line { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11.5px; color: var(--muted); }
+    .memo-line .peek { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card[data-key] { cursor: pointer; }
+    .card.pop-on { border-color: #5b7cc4; box-shadow: 0 0 0 1px #5b7cc4 inset; }
+    .card.first.pop-on { border-color: #5b7cc4; }
+    .n-title { margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* 카드에 마우스를 올리면(또는 누르면) 뜨는 상세 창 */
+    .pop { display: none; position: fixed; z-index: 60; width: 330px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto;
+           background: var(--surface-2); border: 1px solid #3d5385; border-radius: 14px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); }
+    .pop-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .pop-id { min-width: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pop-br { flex: none; padding: 4px 11px; border-radius: 7px; background: var(--surface); border: 1px solid var(--line); color: var(--text); font-size: 12px; font-weight: 700; }
+    .pop-br.none { color: var(--muted); font-weight: 500; }
+    .pop-recent { margin-top: 10px; }
+    .pop-foot { margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .pop-foot b { color: var(--text); font-weight: 600; }
+    .pop-sec { margin: 12px 0 4px; color: var(--muted); font-size: 11.5px; font-weight: 700; }
+    .pop .recent-row { font-size: 12.5px; padding: 3px 0; border-bottom: 1px solid var(--line); line-height: 1.5; }
+    .pop .recent-row:last-of-type { border-bottom: 0; }
+    .pop .recent-row .rn { font-weight: 600; }
+    .pop .memo { border-top: 0; padding-top: 0; margin-top: 0; font-size: 12.5px; }
+    .pop .memo-t { display: none; }
+    /* 전체 계정의 최근 대화 비교 (접고 펴기) */
+    .cmp-bar { display: flex; width: 100%; justify-content: space-between; align-items: center; margin-top: 12px; padding: 9px 14px; background: transparent; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; font-size: 12.5px; font-weight: 600; }
+    .cmp-bar:hover { background: var(--surface); color: var(--text); }
+    .cmp-bar .cmp-t b { color: var(--text); font-weight: 700; }
+    .cmp-bar .cmp-ic { transition: transform .15s; display: inline-block; }
+    .cmp-bar.open .cmp-ic { transform: rotate(180deg); }
+    .cmp-body { margin-top: 10px; }
+    .rcard .task { min-height: 0; font-size: 13.5px; }
 
     .cd-box { display: flex; flex-direction: column; gap: 5px; }
     .cd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 18px; font-weight: 800; color: var(--wait); letter-spacing: -.01em; }
@@ -210,7 +278,8 @@
   <div class="toolbar">
     <button class="btn-primary" data-top="addId">+ 신규 ID 등록</button>
     <button class="btn-ghost" data-top="refresh">새로고침</button>
-    <span class="hint">정렬: 사용 가능(대기가 일찍 풀린 순) → 대기 짧은 순 → 긴 순 → 사용 중</span>
+    <button class="btn-ghost" data-top="memoHist">메모 처리내역</button>
+    <span class="hint">카드에 마우스를 올리면 최근 대화·메모가 보여요 (클릭하면 고정) · 정렬: 사용 가능 → 대기 짧은 순 → 사용 중</span>
   </div>
 
   <div id="sections"></div>
@@ -288,11 +357,29 @@
     </div>
   </div>
 
+  <div class="modal-bg" id="memoHistModal">
+    <div class="modal wide">
+      <h3>메모 처리내역</h3>
+      <div class="mh-filter"><label for="mhFilter">ID</label><select id="mhFilter"><option value="">전체</option></select><span>최근 100건 · 읽기 전용 (전체는 시트 “메모처리내역”)</span></div>
+      <div class="mh-wrap"><table class="mh-table"><thead><tr><th>처리일시</th><th>ID</th><th>메모</th><th>구분</th><th>걸린 시간</th></tr></thead><tbody id="mhBody"></tbody></table></div>
+      <div class="modal-actions"><button class="btn-ghost" data-close="memoHistModal">닫기</button></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
+
+  <div class="pop" id="pop" role="dialog" aria-label="계정 상세"></div>
 
   <script>
     var S = { accounts: [], logs: [], services: [] };
-    var view = "all";          // "all" 또는 서비스 이름
+    var view = loadView();     // "all" 또는 서비스 이름 (마지막으로 본 탭을 기억, 처음에는 Claude)
+    function loadView() { try { return localStorage.getItem("aiCtlView") || "Claude"; } catch (e) { return "Claude"; } }
+    var cmpOpen = (function () { try { return localStorage.getItem("aiCtlCmp") === "1"; } catch (e) { return false; } })();   // 전체 대화 비교 펼침 여부(기억)
+    function saveCmp() { try { localStorage.setItem("aiCtlCmp", cmpOpen ? "1" : "0"); } catch (e) {} }
+    function saveView(v) { try { localStorage.setItem("aiCtlView", v); } catch (e) {} }
+    var memoEdit = null;       // 메모 수정 중인 항목 { key, idx, orig, text, at }
+    var memoHost = "pop";      // 메모 입력창이 열린 곳: "pop"(hover 창) 또는 "cmp"(펼친 비교 카드) — 같은 입력창이 두 군데 생기지 않게
+    var memoAdd = null;        // 메모 추가 입력 중인 카드 { key, text, at } (화면이 다시 그려져도 입력값 유지)
     var ver = 0;               // 화면에서 직접 바꾼 횟수 (동기화 결과가 이를 덮어쓰지 않도록)
     var queue = [];            // 서버 전송 대기열 (한 번에 하나씩 순서대로)
     var running = false;
@@ -302,6 +389,7 @@
 
     /* ───── 유틸 ───── */
     function $(id) { return document.getElementById(id); }
+    function onRoots(type, fn) { $("sections").addEventListener(type, fn); $("pop").addEventListener(type, fn); }   // 카드 영역과 상세 창 둘 다 같은 동작
     function pad(n) { return String(n).padStart(2, "0"); }
     function esc(s) {
       return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -340,8 +428,6 @@
     }
     // 대기 중인 계정의 해제 예정 시각
     function targetMs(a) { return a.status === "사용 대기" ? parseDT(a) : null; }
-    // 대기가 풀린 시각 (대기 이력이 없으면 가장 오래 쉰 것으로 취급)
-    function releasedMs(a) { var t = parseDT(a); return t == null ? -Infinity : t; }
     // 대기를 설정한 시각(마지막 변경 시각)
     function startMs(a) {
       var m = String(a.lastChecked || "").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
@@ -351,7 +437,7 @@
       var m = String(str || "").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
       return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime() : null;
     }
-    // 최종사용 일시: 9열 값, 없으면 (사용 중인 카드에 한해) 마지막 변경 시각
+    // 사용버튼 누른 시각(시트 K열), 없으면 (사용 중인 카드에 한해) 마지막 변경 시각
     function lastUsedMs(a) {
       var t = stampMs(a.lastUsed);
       if (t == null && a.status === "사용 중") t = startMs(a);
@@ -438,13 +524,13 @@
     }
 
     function loadData(force) {
-      if (!force && (running || queue.length || loading)) return;
+      if (!force && (running || queue.length || loading || memoAdd || memoEdit)) return;   // 메모 입력 중에는 자동 새로고침 보류
       loading = true; setLamp();
       var myVer = ver;
       google.script.run
         .withSuccessHandler(function (d) {
           loading = false; setLamp();
-          if (!force && (myVer !== ver || running || queue.length)) return;
+          if (!force && (myVer !== ver || running || queue.length || memoAdd || memoEdit)) return;
           setData(d);
         })
         .withFailureHandler(function (err) {
@@ -477,7 +563,11 @@
       var a = findAcc(key);
       if (!a || a.status === status) return;
       var patch = { status: status };
-      if (status === "사용 중") patch.lastUsed = nowStr();
+      if (status === "사용 중") {
+        patch.lastUsed = nowStr();
+        var act = (a.memos || []).filter(function (m) { return !m.done; });   // 사용을 시작할 때 확인할 메모가 있으면 알려 줌
+        if (act.length) toast("확인할 메모 " + act.length + "건: " + act.slice(0, 2).map(function (m) { return m.text; }).join(" / ") + (act.length > 2 ? " …" : ""), false, 7000);
+      }
       var fromWait = a.status === "사용 대기";
       if (fromWait) {                         // 대기를 직접 풀면 "풀린 시각"을 지금으로 기록
         var d = new Date();
@@ -507,12 +597,12 @@
           '<span class="mini"><i style="background:var(--ok)"></i>사용 가능 <b class="num">' + ok.length + '</b></span>' +
           '<span class="mini"><i style="background:var(--wait)"></i>대기 <b class="num">' + wait.length + '</b></span>' +
           '<span class="mini"><i style="background:var(--busy)"></i>사용 중 <b class="num">' + busy.length + '</b></span>' +
+          (list.filter(function (a) { return activeMemoCount(a) > 0; }).length ? '<span class="mini"><i style="background:#c084fc"></i>메모 있는 계정 <b class="num">' + list.filter(function (a) { return activeMemoCount(a) > 0; }).length + '</b></span>' : '') +
           '</div></div><div class="grid">' +
           (list.length ? list.map(function (a, i) { return cardHtml(a, i, a === (ok[0] || wait[0])); }).join("") :
             '<div class="empty">' + esc(svc) + ' 계정이 없습니다. 위의 “신규 ID 등록”으로 추가하세요.</div>') +
           '</div>' +
-          (list.length ? '<div class="sub-head">최근 대화 <span style="font-weight:500">(계정별 최대 5개)</span></div><div class="grid grid-recent">' +
-            list.map(function (a, i) { return recentCardHtml(a, i); }).join("") + '</div>' : '') +
+          (list.length ? cmpHtml(list) : '') +
           '</section>';
       });
       if (!svcs.length) secHtml = '<div class="empty">서비스가 없습니다. “+ 서비스 추가”로 만들어 주세요.</div>';
@@ -525,6 +615,7 @@
       }).join("");
 
       tick();
+      renderPop();
     }
 
     function renderTabs() {
@@ -542,7 +633,8 @@
       if (ok.length) {
         return '<div class="next-item"><div style="min-width:0"><div class="n-label">' + dot + esc(svc) + ' · 지금 쓸 ID</div>' +
           '<div class="n-id" title="' + esc(ok[0].id) + '">' + esc(ok[0].id) + '</div>' +
-          '<div class="n-sub">' + (ok[0].lastTitle ? esc(ok[0].lastTitle) + " · " : "") + '사용 가능 ' + ok.length + '개</div></div></div>';
+          (ok[0].lastTitle ? '<div class="n-title" title="' + esc(ok[0].lastTitle) + '">' + esc(ok[0].lastTitle) + '</div>' : '') +
+          '<div class="n-sub">사용 가능 ' + ok.length + '개</div></div></div>';
       }
       if (wait.length) {
         var t = targetMs(wait[0]);
@@ -556,19 +648,179 @@
         '<div class="n-sub">사용 중인 계정이 끝나면 여기에 표시됩니다.</div></div></div>';
     }
 
-    // 카드 아래에 나오는 "계정별 최근 대화" 카드 (위 카드와 같은 순서)
+    // 메모: 활성(체크 전) 개수
+    function activeMemoCount(a) { return (a.memos || []).filter(function (m) { return !m.done; }).length; }
+    // 일시가 있는 활성 메모의 경고: 예정 지남 / 해제가 예정보다 늦음
+    function memoFlag(a, m) {
+      if (m.done || !m.at) return "";
+      var ms = stampMs(m.at);
+      if (ms == null) return "";
+      if (ms < Date.now()) return "예정 지남";
+      if (a.status === "사용 대기") {
+        var rt = targetMs(a);
+        if (rt != null && rt > ms) return "해제 " + fmtAt(rt) + " · 예정보다 늦음";
+      }
+      return "";
+    }
+    // 카드 안 메모 영역: 체크 목록 + 정리 + 추가
+    function memoHtml(a, host) {
+      var here = !host || memoHost === host;   // 입력창은 눌렀던 곳에서만 보임
+      var key = esc(a.key), list = a.memos || [];
+      var act = activeMemoCount(a), dn = list.length - act;
+      var h = '<div class="memo"><div class="memo-h"><span class="memo-t">메모</span>' +
+        (list.length ? '<span class="memo-n">활성 ' + act + (dn ? ' · 완료 ' + dn : '') + '</span>' : '') +
+        (dn ? '<button class="pbtn" data-act="memo-clean" data-key="' + key + '">정리</button>' : '') + '</div>';
+      list.forEach(function (m, i) {
+        if (here && memoEdit && memoEdit.key === a.key && memoEdit.idx === i) {
+          h += '<div class="memo-edit">' +
+            '<input class="pin" data-ef="text" maxlength="120" value="' + esc(memoEdit.text) + '">' +
+            '<input class="pin" data-ef="at" maxlength="30" placeholder="예정 일시 (선택) 예: 2026.11.20-08" value="' + esc(memoEdit.at) + '">' +
+            '<div class="plan-btns"><button class="pbtn ok" data-act="memo-esave" data-key="' + key + '">저장</button>' +
+            '<button class="pbtn" data-act="memo-ecancel" data-key="' + key + '">취소</button></div></div>';
+          return;
+        }
+        var ms = m.at ? stampMs(m.at) : null, flag = memoFlag(a, m);
+        h += '<div class="memo-row' + (m.done ? ' done' : '') + '">' +
+          '<input type="checkbox" class="mchk" data-key="' + key + '" data-idx="' + i + '"' + (m.done ? ' checked' : '') + ' title="체크하면 완료(비활성)">' +
+          '<span class="mtx">' + esc(m.text) + '</span>' +
+          (ms != null ? '<span class="mat num">' + esc(fmtAt(ms)) + '</span>' : '') +
+          (flag ? '<span class="pflag bad">' + esc(flag) + '</span>' : '') +
+          '<button class="me" title="수정" data-act="memo-edit" data-key="' + key + '" data-idx="' + i + '">✎</button>' +
+          '<button class="mx" title="삭제(처리내역에 보관)" data-act="memo-del" data-key="' + key + '" data-idx="' + i + '">×</button></div>';
+      });
+      if (list.length >= 10) {
+        h += '<div class="memo-n">메모는 최대 10개예요. 완료한 메모를 정리해 주세요.</div>';
+      } else if (here && memoAdd && memoAdd.key === a.key) {
+        h += '<div class="memo-add">' +
+          '<input class="pin" data-mf="text" maxlength="120" placeholder="메모 (예: 사진 정리 - 뷰어 - AI 기능 개선 확인)" value="' + esc(memoAdd.text) + '">' +
+          '<input class="pin" data-mf="at" maxlength="30" placeholder="예정 일시 (선택) 예: 2026.11.20-08" value="' + esc(memoAdd.at) + '">' +
+          '<div class="plan-btns"><button class="pbtn ok" data-act="memo-save" data-key="' + key + '">추가</button>' +
+          '<button class="pbtn" data-act="memo-cancel" data-key="' + key + '">닫기</button></div></div>';
+      } else {
+        h += '<div><button class="pbtn" data-act="memo-open" data-key="' + key + '">＋ 메모 추가</button></div>';
+      }
+      return h + '</div>';
+    }
+
+    // 전체 계정의 최근 대화 비교: 접어 두었다가 펼치면 계정별 최근 대화 5개와 메모를 한꺼번에 보여 줌 (메모 편집도 여기서 가능)
+    function cmpHtml(list) {
+      var h = '<button class="cmp-bar' + (cmpOpen ? ' open' : '') + '" data-act="cmp" aria-expanded="' + cmpOpen + '">' +
+        '<span class="cmp-t">전체 계정의 최근 대화 비교 <b class="num">' + list.length + '</b></span>' +
+        '<span><span class="cmp-ic">▾</span> ' + (cmpOpen ? '접기' : '펼치기') + '</span></button>';
+      if (cmpOpen) h += '<div class="cmp-body"><div class="grid grid-recent">' + list.map(function (a, i) { return recentCardHtml(a, i); }).join('') + '</div></div>';
+      return h;
+    }
     function recentCardHtml(a, i) {
       var c = cls(a.status), id = esc(a.id);
-      var rows = (a.recent && a.recent.length)
-        ? a.recent.map(function (r) {
+      var recs = (a.recent && a.recent.length) ? a.recent : (a.lastTitle ? [{ time: a.lastChat || '-', title: a.lastTitle }] : []);
+      var rows = recs.length
+        ? recs.map(function (r) {
             return '<div class="recent-row" title="' + esc(r.title) + '"><span class="rt num">' + esc(r.time) + '</span><span class="rn">' + esc(r.title) + '</span></div>';
           }).join('')
         : '<div class="recent-none">최근 대화 없음</div>';
       return '<div class="card rcard s-' + c + '">' +
         '<div class="card-top"><div class="id-wrap"><span class="rank num">#' + (i + 1) + '</span><span class="id-name" title="' + id + '">' + id + '</span>' +
         (a.chatBrowser ? '<span class="rbr">· ' + esc(a.chatBrowser) + '</span>' : '') + '</div>' +
-        '<span class="pill ' + c + '">' + esc(a.status) + '</span></div>' + rows + '</div>';
+        '<span class="pill ' + c + '">' + esc(a.status) + '</span></div>' + rows + memoHtml(a, "cmp") + '</div>';
     }
+
+    // 카드에 마우스를 올렸을 때 뜨는 상세 창: ID · 브라우저 / 최근 대화(최대 5개) / 메모 / 맨 아래 사용버튼 누른 시각
+    function popHtml(a) {
+      var lt = lastUsedMs(a);
+      var recs = (a.recent && a.recent.length) ? a.recent : (a.lastTitle ? [{ time: a.lastChat || "-", title: a.lastTitle }] : []);
+      var rows = recs.length
+        ? recs.map(function (r) {
+            return '<div class="recent-row" title="' + esc(r.title) + '"><span class="rt num">' + esc(r.time) + '</span><span class="rn">' + esc(r.title) + '</span></div>';
+          }).join("")
+        : '<div class="recent-none">최근 대화 없음</div>';
+      var memo = memoHtml(a, "pop");
+      return '<div class="pop-head"><span class="pop-id" title="' + esc(a.id) + '">' + esc(a.id) + '</span>' +
+        '<span class="pop-br' + (a.chatBrowser ? '' : ' none') + '">' + (a.chatBrowser ? esc(a.chatBrowser) : '브라우저 정보 없음') + '</span></div>' +
+        '<div class="pop-recent">' + rows + '</div>' +
+        '<div class="pop-sec">메모</div>' + memo +
+        '<div class="pop-foot">사용버튼 <b class="num">' + (lt != null ? fmtFull(lt) : '기록 없음') + '</b></div>';
+    }
+
+    /* ───── 카드 상세 창(마우스 올리기 / 클릭 고정) ───── */
+    var popKey = null, popPin = false, popTimer = null;
+    var canHover = window.matchMedia && window.matchMedia("(hover: hover)").matches;
+    function popHide(force) {
+      if (!force && (popPin || memoAdd || memoEdit)) return;
+      popKey = null; popPin = false; clearTimeout(popTimer);
+      $("pop").style.display = "none";
+      document.querySelectorAll(".card.pop-on").forEach(function (el) { el.classList.remove("pop-on"); });
+    }
+    function popLater() { clearTimeout(popTimer); popTimer = setTimeout(function () { popHide(false); }, 280); }
+    function popShow(key) {
+      if (popKey && popKey !== key && (memoAdd || memoEdit)) return;   // 메모를 쓰는 중에는 다른 카드로 바뀌지 않게
+      clearTimeout(popTimer);
+      if (popKey !== key) { popKey = key; $("pop").scrollTop = 0; }
+      renderPop();
+    }
+    function cardEl(key) { return document.querySelector('.card[data-key="' + CSS.escape(key) + '"]'); }
+    function renderPop() {
+      var pop = $("pop");
+      var a = popKey && findAcc(popKey), el = a && cardEl(popKey);
+      if (!a || !el) { if (popKey) { popKey = null; popPin = false; } pop.style.display = "none"; return; }
+      var keepTop = pop.scrollTop;
+      pop.innerHTML = popHtml(a);
+      pop.style.display = "block";
+      pop.scrollTop = keepTop;
+      document.querySelectorAll(".card.pop-on").forEach(function (x) { x.classList.remove("pop-on"); });
+      el.classList.add("pop-on");
+      placePop(el);
+    }
+    function placePop(el) {
+      var pop = $("pop"), r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, g = 8;
+      var pw = pop.offsetWidth, ph = pop.offsetHeight, x, y;
+      if (r.right + g + pw <= vw - g) { x = r.right + g; y = r.top; }                 // 카드 오른쪽
+      else if (r.left - g - pw >= g) { x = r.left - g - pw; y = r.top; }               // 카드 왼쪽
+      else {                                                                           // 좁은 화면: 카드 아래(안 되면 위)
+        x = Math.max(g, Math.min(r.left, vw - pw - g));
+        y = (r.bottom + g + ph <= vh - g) ? r.bottom + g : Math.max(g, r.top - g - ph);
+      }
+      y = Math.max(g, Math.min(y, vh - ph - g));
+      pop.style.left = x + "px"; pop.style.top = y + "px";
+    }
+    function popTarget(e) {
+      var c = e.target.closest && e.target.closest(".card[data-key]");
+      return c ? c.dataset.key : null;
+    }
+    // 마우스를 올리면 보이고, 벗어나면 잠깐 뒤에 닫힘 (창 안으로 옮기면 유지)
+    $("sections").addEventListener("mouseover", function (e) {
+      if (!canHover || popPin) return;
+      var k = popTarget(e); if (k) popShow(k);
+    });
+    $("sections").addEventListener("mouseout", function (e) {
+      if (!canHover || popPin) return;
+      var to = e.relatedTarget;
+      if (to && to.closest && (to.closest(".card[data-key]") || to.closest("#pop"))) return;
+      popLater();
+    });
+    $("pop").addEventListener("mouseenter", function () { clearTimeout(popTimer); });
+    $("pop").addEventListener("mouseleave", function () { if (canHover && !popPin) popLater(); });
+    // 카드를 누르면 고정/해제 (터치 화면에서는 이것이 여는 방법)
+    $("sections").addEventListener("click", function (e) {
+      if (e.target.closest("button, input, a, select, textarea")) return;
+      var k = popTarget(e); if (!k) return;
+      if (popPin && popKey === k) { popHide(true); return; }
+      popPin = true; popKey = null; popShow(k);
+    });
+    $("sections").addEventListener("keydown", function (e) {
+      if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("card")) {
+        e.preventDefault();
+        var k = e.target.dataset.key;
+        if (popPin && popKey === k) popHide(true); else { popPin = true; popKey = null; popShow(k); }
+      }
+    });
+    document.addEventListener("click", function (e) {          // 바깥을 누르면 고정 해제
+      if (!popKey || !e.target.isConnected) return;               // 눌린 버튼이 화면 갱신으로 사라졌다면 바깥 클릭이 아님
+      if (e.target.closest("#pop") || e.target.closest(".card[data-key]")) return;
+      if (e.target.closest(".modal-bg")) return;
+      popHide(true);
+    });
+    window.addEventListener("resize", function () { if (popKey) { var el = cardEl(popKey); if (el) placePop(el); } });
+    window.addEventListener("scroll", function () { if (popKey) { if (popPin) { var el = cardEl(popKey); if (el) placePop(el); } else popHide(true); } }, true);
 
     function cardHtml(a, i, isFirst) {
       var c = cls(a.status);
@@ -580,23 +832,19 @@
         ? '<div class="cd-box"><div class="cd num" data-cd="' + key + '"></div><div class="bar"><span data-bar="' + key + '"></span></div></div>'
         : '';
 
-      var lu = '';
-      if (!isWait) {
-        var lt = lastUsedMs(a);
-        lu = '<div class="last-use">최종사용 <b class="num">' + (lt != null ? fmtFull(lt) : '기록 없음') + '</b></div>';
-      }
-
       var ch = '';
       if (!isWait) {
         ch = '<div class="chat-line"><span class="chat-info">최근사용 <b class="num">' + (a.lastChat ? esc(a.lastChat) : '-') + '</b>' + (a.chatBrowser ? ' · <b>' + esc(a.chatBrowser) + '</b>' : '') + '</span></div>';
       }
 
       // 마지막으로 상태를 바꾼 브라우저 (비고 끝의 " · 브라우저/기기")
-      return '<div class="card s-' + c + first + '">' +
+      var am = (a.memos || []).filter(function (m) { return !m.done; });
+      var ml = am.length ? '<div class="memo-line"><span class="mbadge">메모 ' + am.length + '</span><span class="peek">' + esc(am[0].text) + '</span></div>' : '';
+      return '<div class="card s-' + c + first + '" data-key="' + key + '" tabindex="0">' +
         '<div class="card-top"><div class="id-wrap"><span class="rank num">#' + (i + 1) + '</span><span class="id-name" title="' + id + '">' + id + '</span></div>' +
         '<span class="pill ' + c + '">' + esc(a.status) + '</span></div>' +
-        '<div class="task" title="' + esc(a.lastTitle || '') + '">' + (a.lastTitle ? esc(a.lastTitle) : '최근 대화 없음') + '</div>' +
-        cd + lu + ch +
+        '<div class="task' + (a.lastTitle ? '' : ' none') + '" title="' + esc(a.lastTitle || '') + '">' + (a.lastTitle ? esc(a.lastTitle) : '최근 대화 없음') + '</div>' +
+        cd + ch + ml +
         '<div class="actions">' +
           '<button class="b-use' + (isBusy ? ' on' : '') + '" data-act="toggle" data-key="' + key + '">사용/미사용</button>' +
           '<button class="b-wait' + (isWait ? ' on' : '') + '" data-act="wait" data-key="' + key + '">대기설정</button>' +
@@ -644,7 +892,7 @@
     }
 
     /* ───── 이벤트 ───── */
-    $("sections").addEventListener("click", function (e) {
+    onRoots("click", function (e) {
       var btn = e.target.closest("button[data-act]");
       if (!btn) return;
       var key = btn.dataset.key, act = btn.dataset.act;
@@ -656,17 +904,152 @@
         else setSimple(key, "사용 중", "사용 시작");
       }
       else if (act === "wait") openWait(key);
+      else if (act === "cmp") { cmpOpen = !cmpOpen; saveCmp(); renderAll(); }
+      else if (act === "memo-open") {
+        memoHost = btn.closest("#pop") ? "pop" : "cmp";
+        memoAdd = { key: key, text: "", at: "" };
+        renderAll();
+        var f0 = document.querySelector('[data-mf="text"]'); if (f0) f0.focus();
+      }
+      else if (act === "memo-cancel") { memoAdd = null; renderAll(); }
+      else if (act === "memo-save") memoSave(key);
+      else if (act === "memo-del") memoDo(key, "delete", +btn.dataset.idx);
+      else if (act === "memo-edit") {
+        var ea = findAcc(key), ei = +btn.dataset.idx, em = ea && (ea.memos || [])[ei];
+        if (!em) return;
+        memoHost = btn.closest("#pop") ? "pop" : "cmp";
+        memoEdit = { key: key, idx: ei, orig: em.text, text: em.text, at: em.at || "" };
+        renderAll();
+        var f2 = document.querySelector('[data-ef="text"]'); if (f2) f2.focus();
+      }
+      else if (act === "memo-ecancel") { memoEdit = null; renderAll(); }
+      else if (act === "memo-esave") memoEditSave();
+      else if (act === "memo-clean") memoDo(key, "clean");
     });
+    // 체크박스: 체크하면 바로 완료(비활성), 다시 누르면 활성으로
+    onRoots("change", function (e) {
+      var c = e.target;
+      if (c && c.classList && c.classList.contains("mchk")) memoDo(c.dataset.key, "toggle", +c.dataset.idx);
+    });
+    // 메모 입력값은 화면이 다시 그려져도 사라지지 않도록 바로 보관
+    onRoots("input", function (e) {
+      var d = e.target && e.target.dataset;
+      if (!d) return;
+      if (d.mf && memoAdd) memoAdd[d.mf] = e.target.value;
+      else if (d.ef && memoEdit) memoEdit[d.ef] = e.target.value;
+    });
+    onRoots("keydown", function (e) {
+      var d = e.target && e.target.dataset;
+      if (!d) return;
+      if (d.mf && memoAdd) {
+        if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); memoSave(memoAdd.key); }
+        else if (e.key === "Escape") { memoAdd = null; renderAll(); }
+      } else if (d.ef && memoEdit) {
+        if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); memoEditSave(); }
+        else if (e.key === "Escape") { memoEdit = null; renderAll(); }
+      }
+    });
+    // 메모 수정: 서버에서 일시 형식을 확인한 뒤 반영
+    function memoEditSave() {
+      if (!memoEdit) return;
+      var me = memoEdit, a = findAcc(me.key);
+      if (!a) return;
+      var text = (me.text || "").trim();
+      if (!text) { toast("메모 내용을 입력해 주세요.", true); return; }
+      enqueue("memoOp", { id: a.id, service: a.service, op: "edit", idx: me.idx, text: me.orig, newText: text, at: (me.at || "").trim() }, function (res) {
+        if (res && res.ok) {
+          var cur = findAcc(me.key); if (cur) cur.memos = res.memos;
+          memoEdit = null; ver++; renderAll();
+          toast("메모를 수정했어요.");
+        }
+      });
+    }
+    // 체크/삭제/정리: 화면에 먼저 반영하고 서버(시트)에 저장
+    function memoDo(key, op, idx) {
+      var a = findAcc(key);
+      if (!a) return;
+      var list = a.memos || [], m = list[idx];
+      var payload = { id: a.id, service: a.service, op: op };
+      var cleaned = 0;
+      if (op === "toggle" || op === "delete") {
+        if (!m) return;
+        payload.idx = idx; payload.text = m.text;
+        if (op === "toggle") { m.done = !m.done; m.doneAt = m.done ? fmtFull(Date.now()) : ""; }
+        else list.splice(idx, 1);
+      } else {
+        cleaned = list.filter(function (x) { return x.done; }).length;
+        a.memos = list.filter(function (x) { return !x.done; });
+      }
+      ver++; renderAll();
+      enqueue("memoOp", payload, function (res) {
+        if (res && res.ok && !queue.length) { var cur = findAcc(key); if (cur) { cur.memos = res.memos; renderAll(); } }
+        if (op === "clean") toast(cleaned + "건을 정리하고 메모처리내역에 보관했어요.");
+        else if (op === "delete") toast("삭제했어요. 메모처리내역에 보관됩니다.");
+      });
+    }
+    // 메모 추가: 서버에서 일시 형식을 확인한 뒤 반영 (여러 개를 이어서 적을 수 있게 입력창은 열어 둠)
+    function memoSave(key) {
+      var a = findAcc(key);
+      if (!a || !memoAdd || memoAdd.key !== key) return;
+      var text = (memoAdd.text || "").trim(), at = (memoAdd.at || "").trim();
+      if (!text) { toast("메모 내용을 입력해 주세요.", true); return; }
+      enqueue("memoOp", { id: a.id, service: a.service, op: "add", text: text, at: at }, function (res) {
+        if (res && res.ok) {
+          var cur = findAcc(key); if (cur) cur.memos = res.memos;
+          if (memoAdd && memoAdd.key === key) { memoAdd.text = ""; memoAdd.at = ""; }
+          ver++; renderAll();
+          var f1 = document.querySelector('[data-mf="text"]'); if (f1) f1.focus();
+          toast("메모를 추가했어요.");
+        }
+      });
+    }
+
+    /* ───── 메모 처리내역 창 ───── */
+    function durText(c, d) {
+      var a = stampMs(c), b = stampMs(d);
+      if (a == null || b == null || b < a) return "";
+      var m = Math.round((b - a) / 60000);
+      if (m < 60) return m + "분";
+      var h = Math.floor(m / 60);
+      if (h < 24) return h + "시간 " + (m % 60) + "분";
+      return Math.floor(h / 24) + "일 " + (h % 24) + "시간";
+    }
+    function openMemoHist() {
+      openModal("memoHistModal");
+      loadMemoHist();
+    }
+    function loadMemoHist() {
+      var sel = $("mhFilter"), want = sel.value;
+      $("mhBody").innerHTML = '<tr><td colspan="5" class="mh-empty">불러오는 중…</td></tr>';
+      google.script.run
+        .withSuccessHandler(function (r) {
+          var opts = '<option value="">전체</option>' + (r.ids || []).map(function (x) { return '<option value="' + esc(x) + '"' + (x === want ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join("");
+          sel.innerHTML = opts;
+          $("mhBody").innerHTML = (r.rows && r.rows.length) ? r.rows.map(function (x) {
+            var d = durText(x.created, x.doneAt);
+            return '<tr><td class="num">' + esc(x.doneAt) + '</td><td>' + esc(x.id) + '</td>' +
+              '<td>' + esc(x.text) + (x.at ? '<div class="mh-sub">예정 ' + esc(x.at) + '</div>' : '') + '</td>' +
+              '<td class="mh-kind ' + (x.kind === "완료" ? 'done' : 'del') + '">' + esc(x.kind) + '</td>' +
+              '<td class="num">' + esc(d || "-") + '</td></tr>';
+          }).join("") : '<tr><td colspan="5" class="mh-empty">처리내역이 없습니다.</td></tr>';
+        })
+        .withFailureHandler(function (err) {
+          $("mhBody").innerHTML = '<tr><td colspan="5" class="mh-empty">불러오기 실패: ' + esc((err && err.message) || "") + '</td></tr>';
+        })
+        .getMemoHistory({ id: want });
+    }
+    $("mhFilter").addEventListener("change", loadMemoHist);
 
     document.addEventListener("click", function (e) {
       var tb = e.target.closest("[data-tab]");
-      if (tb) { view = tb.dataset.tab; renderAll(); return; }
+      if (tb) { view = tb.dataset.tab; saveView(view); popHide(true); renderAll(); return; }
       var t = e.target.closest("[data-top]");
       if (t) {
         var k = t.dataset.top;
         if (k === "addId") openAddId();
         else if (k === "addSvc") openAddSvc();
         else if (k === "refresh") { loadData(true); }
+        else if (k === "memoHist") openMemoHist();
         return;
       }
       var c = e.target.closest("[data-close]");
@@ -676,7 +1059,7 @@
       if (e.target.classList && e.target.classList.contains("modal-bg")) closeModal(e.target.id);
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") ["waitModal", "idModal", "svcModal"].forEach(closeModal);
+      if (e.key === "Escape") ["waitModal", "idModal", "svcModal", "memoHistModal"].forEach(closeModal);
     });
 
     function openModal(id) { $(id).style.display = "flex"; }
@@ -817,12 +1200,12 @@
 
     /* 토스트 */
     var toastTimer;
-    function toast(msg, isErr) {
+    function toast(msg, isErr, ms) {
       var t = $("toast");
       t.textContent = msg;
       t.className = "toast show" + (isErr ? " err" : "");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+      toastTimer = setTimeout(function () { t.classList.remove("show"); }, ms || 2600);
     }
 
     /* 시작 */

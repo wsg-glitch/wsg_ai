@@ -118,6 +118,7 @@ function getServiceSheet_(ss, service, create) {
   sh.setName(name);
   var last = sh.getLastRow();
   if (last >= 9) sh.getRange(9, 1, last - 8, 8).clearContent();   // 입력 열(A~H)만 비움
+  if (last >= 9 && sh.getMaxColumns() >= MEMO_COL + 1) sh.getRange(9, MEMO_COL, last - 8, 2).clearContent();   // 메모(L·M)도 비움
   return sh;
 }
 
@@ -148,11 +149,28 @@ function histId_(id, service) {
 var CHAT_BROWSER_COL = 15;
 // 최근 대화 목록(최신순 최대 5개)은 P열(16): 한 줄에 "시각 | 제목" — 크롬 확장이 자동 기록
 var RECENT_COL = 16;
+// 메모(계정별 여러 개)는 사용하지 않던 L열에 저장 (N열은 Receiver가 '표시이름'으로 쓰므로 비워 둠)
+//   한 줄 = 메모 1개: "☐ | 내용 | 예정일시(선택) | 등록일시 | 완료일시"  (☑ = 비활성/완료)
+var MEMO_COL = 12;                       // L열(12)
+var MEMO_HEADER = "메모";
+var MEMO_HEADER_OLD = "진행 예정 메모";   // 이전 버전 머리글 (인식만 함)
+var MEMO_ARCHIVE = "메모처리내역";        // 정리된 메모 보관 시트
+var MEMO_MAX = 10, MEMO_LEN = 120;
+// L8 머리글이 우리 것일 때만 L열을 읽고 씀 (다른 용도로 쓰던 열을 건드리지 않기 위해)
+function memoHeaderOk_(sh) {
+  if (sh.getMaxColumns() < MEMO_COL) return false;
+  var h = String(sh.getRange(8, MEMO_COL).getDisplayValue() || "").trim();
+  return h === MEMO_HEADER || h === MEMO_HEADER_OLD;
+}
 function parseRecent_(txt) {
   var out = [];
-  String(txt || "").split("\n").forEach(function (ln) {
-    var i = ln.indexOf(" | ");
-    if (i > 0) out.push({ time: ln.slice(0, i), title: ln.slice(i + 3) });
+  // 줄바꿈 종류(\n, \r\n, 세로탭, 줄구분 문자)가 달라도 읽도록 처리
+  String(txt || "").split(/\r\n|\n|\r|\u000b|\u2028|\u2029/).forEach(function (ln) {
+    var i = ln.indexOf("|");
+    if (i > 0) {
+      var tm = ln.slice(0, i).trim(), ti = ln.slice(i + 1).trim();
+      if (tm && ti) out.push({ time: tm, title: ti });
+    }
   });
   return out.slice(0, 5);
 }
@@ -215,6 +233,7 @@ function getDashboardData() {
     var lastRow = sh.getLastRow();
     if (lastRow < 9) continue;
     ensureCols_(sh, RECENT_COL);
+    var memoOn = memoHeaderOk_(sh);          // L8 머리글이 우리 것일 때만 메모를 읽음
     var range = sh.getRange(9, 1, lastRow - 8, RECENT_COL);
     var values = range.getValues();
     var display = range.getDisplayValues();
@@ -234,7 +253,8 @@ function getDashboardData() {
         lastChat: display[i][1] || "",         // B열(2): 최근 대화 시각 (크롬 확장이 자동 기록)
         lastTitle: display[i][2] || "",        // C열(3): 최근 대화 제목 (카드의 작업명 자리에 표시)
         chatBrowser: display[i][14] || "",     // O열(15): 실제 대화한 브라우저 (크롬 확장이 기록)
-        recent: parseRecent_(display[i][15])   // P열(16): 최근 대화 최대 5개 [{time,title}]
+        recent: parseRecent_(display[i][15]),  // P열(16): 최근 대화 최대 5개 [{time,title}]
+        memos: memoOn ? parseMemos_(display[i][11]) : []   // L열(12): 메모 [{done,text,at,created,doneAt}]
       });
     }
   }
@@ -260,6 +280,186 @@ function getDashboardData() {
   }
 
   return { accounts: accounts, logs: logs, services: services };
+}
+
+/* ───────── 메모 (계정별 여러 개 · 체크하면 비활성 · 정리하면 "메모처리내역" 시트로 보관) ───────── */
+
+function splitLines_(t) { return String(t || "").split(/\r\n|\n|\r|\u000b|\u2028|\u2029/); }
+
+// L열 텍스트 → [{done,text,at,created,doneAt}]  (예전처럼 그냥 적어 둔 글도 메모 1개로 읽음)
+function parseMemos_(txt) {
+  var out = [];
+  splitLines_(txt).forEach(function (ln) {
+    ln = ln.trim();
+    if (!ln) return;
+    var parts = ln.split("|").map(function (x) { return x.trim(); });
+    var done = false, k = 0;
+    if (parts[0] === "☐" || parts[0] === "☑") { done = parts[0] === "☑"; k = 1; }
+    var text = parts[k] || "";
+    if (!text) return;
+    out.push({ done: done, text: text, at: parts[k + 1] || "", created: parts[k + 2] || "", doneAt: parts[k + 3] || "" });
+  });
+  return out;
+}
+
+function formatMemos_(list) {
+  return list.map(function (m) {
+    var f = [m.done ? "☑" : "☐", m.text, m.at || "", m.created || "", m.doneAt || ""];
+    while (f.length > 2 && !f[f.length - 1]) f.pop();       // 뒤쪽 빈 칸은 생략
+    return f.join(" | ");
+  }).join("\n");
+}
+
+// 메모 내용 정리: 줄바꿈 제거, 구분자(|)는 /로 바꿈, 최대 길이 제한
+function cleanMemoText_(t) {
+  return String(t || "").replace(/[\r\n]+/g, " ").replace(/\s*\|\s*/g, " / ").trim().slice(0, MEMO_LEN);
+}
+
+function nowStr_() { return Utilities.formatDate(new Date(), TZ, "yyyy.MM.dd HH:mm"); }
+
+// "2026.11.20-08", "2026.11.20 08:30", "2026-11-20T08:00", "11.20-8", "2026.11.20-0830" 등을 "yyyy.MM.dd HH:mm"으로 변환
+function parsePlanAt_(raw, tz, now) {
+  var s = String(raw || "").trim();
+  if (!s) return "";
+  function p2(n) { return (n < 10 ? "0" : "") + n; }
+  s = s.replace(/년|월/g, ".").replace(/일/g, " ").replace(/시/g, ":").replace(/분/g, " ").replace(/T/gi, " ").replace(/\s+/g, " ").trim();
+  var dm = s.match(/^(?:(\d{4})\s*[.\-\/]\s*)?(\d{1,2})\s*[.\-\/]\s*(\d{1,2})(.*)$/);
+  var msg = "예정 일시 형식을 확인해 주세요. 예) 2026.11.20-08 또는 2026.11.20 08:30";
+  if (!dm) throw new Error(msg);
+  var rest = String(dm[4] || "").replace(/^[\s\-]+/, "").trim();
+  if (!rest) throw new Error("시간도 함께 입력해 주세요. 예) 2026.11.20-08");
+  var h, mi, tm = rest.match(/^(\d{1,2})\s*(?::\s*(\d{1,2})?)?$/);
+  if (tm) { h = +tm[1]; mi = tm[2] ? +tm[2] : 0; }
+  else if ((tm = rest.match(/^(\d{3,4})$/))) {
+    var dg = tm[1]; h = +dg.slice(0, dg.length - 2); mi = +dg.slice(-2);
+  } else throw new Error(msg);
+  var y = dm[1] ? +dm[1] : +Utilities.formatDate(now, tz, "yyyy");
+  var mo = +dm[2], da = +dm[3];
+  var d = new Date(y, mo - 1, da, h, mi, 0);
+  if (h > 23 || mi > 59 || d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) throw new Error("존재하지 않는 날짜/시간입니다: " + raw);
+  return y + "." + p2(mo) + "." + p2(da) + " " + p2(h) + ":" + p2(mi);
+}
+
+// 정리/삭제된 메모를 보관하는 시트 (없으면 만들고, 사용자가 보던 시트는 그대로 유지)
+function getMemoArchive_(ss) {
+  var sh = ss.getSheetByName(MEMO_ARCHIVE);
+  if (sh) return sh;
+  var active = ss.getActiveSheet();
+  sh = ss.insertSheet(MEMO_ARCHIVE);
+  try { if (active) ss.setActiveSheet(active); } catch (x) {}
+  var head = ["처리일시", "서비스", "ID", "메모", "예정 일시", "등록 일시", "구분"];
+  sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight("bold").setBackground("#e8eef8");
+  sh.setFrozenRows(1);
+  var w = [130, 80, 120, 420, 130, 130, 60];
+  for (var i = 0; i < w.length; i++) sh.setColumnWidth(i + 1, w[i]);
+  return sh;
+}
+
+function appendMemoArchive_(ss, rows) {
+  if (!rows.length) return;
+  var sh = getMemoArchive_(ss);
+  var start = sh.getLastRow() + 1;
+  sh.getRange(start, 1, rows.length, 7).setNumberFormat("@").setValues(rows);
+}
+
+// L열을 처음 쓰는 경우 머리글을 만들고, 이미 다른 용도로 쓰는 열이면 막음
+function ensureMemoHeader_(sheet) {
+  var h = String(sheet.getRange(8, MEMO_COL).getDisplayValue() || "").trim();
+  if (h === MEMO_HEADER) return;
+  if (h === MEMO_HEADER_OLD) { sheet.getRange(8, MEMO_COL).setValue(MEMO_HEADER); return; }
+  if (h) throw new Error("시트 L열(8행)에 다른 머리글이 있어 메모를 저장하지 않았어요. L열이 비어 있는지 확인해 주세요.");
+  var last = sheet.getLastRow();
+  if (last >= 9) {
+    var used = sheet.getRange(9, MEMO_COL, last - 8, 1).getDisplayValues();
+    for (var i = 0; i < used.length; i++) {
+      if (String(used[i][0]).trim()) throw new Error("시트 L열에 이미 값이 있어 메모를 저장하지 않았어요. L열을 비워 주세요.");
+    }
+  }
+  sheet.getRange(8, MEMO_COL).setValue(MEMO_HEADER);
+  try { sheet.getRange(8, CHAT_BROWSER_COL).copyTo(sheet.getRange(8, MEMO_COL), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false); } catch (x) {}
+}
+
+// 메모 작업 1건: add(추가) / edit(수정) / toggle(체크↔해제) / delete(삭제) / clean(완료된 메모 정리)
+function memoOp(payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var id = String(payload.id || "").trim();
+    var service = svcName_(payload.service);
+    var op = String(payload.op || "");
+    if (!id) throw new Error("ID가 비어 있습니다.");
+    var sheet = getServiceSheet_(ss, service, false);
+    if (!sheet) throw new Error(service + " 시트를 찾을 수 없습니다.");
+    var rowNum = findAccountRow_(sheet, id);
+    if (rowNum === -1) throw new Error("해당 ID를 찾을 수 없습니다: " + service + " / " + id);
+
+    ensureCols_(sheet, RECENT_COL);
+    ensureMemoHeader_(sheet);
+    var cell = sheet.getRange(rowNum, MEMO_COL);
+    var list = parseMemos_(cell.getDisplayValue());
+    var now = nowStr_();
+    var archive = [];
+    function arch(m, kind) { archive.push([m.doneAt || now, service, id, m.text, m.at || "", m.created || "", kind]); }
+
+    if (op === "add") {
+      var text = cleanMemoText_(payload.text);
+      if (!text) throw new Error("메모 내용을 입력해 주세요.");
+      if (list.length >= MEMO_MAX) throw new Error("메모는 계정당 최대 " + MEMO_MAX + "개까지예요. 완료한 메모를 정리해 주세요.");
+      var at = parsePlanAt_(payload.at, TZ, new Date());      // 일시는 선택 (비우면 ""), 형식이 틀리면 오류
+      list.push({ done: false, text: text, at: at, created: now, doneAt: "" });
+    } else if (op === "edit") {
+      var ei = +payload.idx, em = list[ei];
+      if (!em || em.text !== String(payload.text || "")) throw new Error("다른 곳에서 메모가 바뀌었어요. 새로고침해 주세요.");
+      var nt = cleanMemoText_(payload.newText);
+      if (!nt) throw new Error("메모 내용을 입력해 주세요.");
+      em.text = nt;
+      em.at = parsePlanAt_(payload.at, TZ, new Date());       // 일시는 선택 (비우면 ""), 형식이 틀리면 오류
+    } else if (op === "toggle" || op === "delete") {
+      var idx = +payload.idx;
+      var m = list[idx];
+      if (!m || m.text !== String(payload.text || "")) throw new Error("다른 곳에서 메모가 바뀌었어요. 새로고침해 주세요.");
+      if (op === "toggle") {
+        m.done = !m.done;
+        m.doneAt = m.done ? now : "";
+      } else {
+        arch(m, m.done ? "완료" : "삭제");
+        list.splice(idx, 1);
+      }
+    } else if (op === "clean") {
+      var keep = [];
+      list.forEach(function (x) { if (x.done) arch(x, "완료"); else keep.push(x); });
+      list = keep;
+    } else {
+      throw new Error("알 수 없는 작업입니다: " + op);
+    }
+
+    appendMemoArchive_(ss, archive);                         // 보관을 먼저 하고, 성공한 뒤에 카드(L열)에서 뺌
+    cell.setNumberFormat("@").setValue(formatMemos_(list));
+    return { ok: true, memos: list };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 메모 처리내역 조회: 최근 순 최대 100건 (id = 화면 표시 이름으로 거르기, 비우면 전체)
+function getMemoHistory(payload) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(MEMO_ARCHIVE);
+  var filter = String((payload && payload.id) || "").trim();
+  if (!sh || sh.getLastRow() < 2) return { rows: [], ids: [] };
+  var last = sh.getLastRow();
+  var start = Math.max(2, last - 499);
+  var vals = sh.getRange(start, 1, last - start + 1, 7).getDisplayValues();
+  var rows = [], ids = {};
+  for (var i = vals.length - 1; i >= 0; i--) {
+    var v = vals[i];
+    var label = histId_(v[2], v[1]);
+    ids[label] = 1;
+    if (filter && label !== filter) continue;
+    if (rows.length < 100) rows.push({ doneAt: v[0], id: label, text: v[3], at: v[4], created: v[5], kind: v[6] });
+  }
+  return { rows: rows, ids: Object.keys(ids).sort() };
 }
 
 /* ───────── 신규 ID / 작업 ───────── */
