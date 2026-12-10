@@ -35,23 +35,25 @@ function openStandaloneWindow() {
     );
     return;
   }
-  // 여러 구글 계정으로 로그인한 경우, 새 창이 엉뚱한 계정으로 열리면
-  // "현재 파일을 열 수 없습니다"가 나옵니다. authuser 번호로 계정을 지정해 엽니다.
-  var isDev = /\/dev(\?|$)/.test(url);
-  function btn(n, label) {
-    var u = url + (url.indexOf("?") === -1 ? "?" : "&") + "authuser=" + n;
-    return '<a href="' + u + '" target="_blank" ' +
-      'onclick="window.open(this.href,\'claude_id_panel\',\'width=1100,height=760,resizable=yes,scrollbars=yes\');return false;" ' +
-      'style="display:inline-block;margin:0 6px 6px 0;padding:8px 14px;background:#3b82f6;color:#fff;border-radius:7px;text-decoration:none;font-weight:700">' + label + '</a>';
-  }
+  // 시트를 연 계정의 이메일로 authuser를 지정 → 계정 번호 고를 필요 없음
+  var email = Session.getActiveUser().getEmail();
+  var sep = url.indexOf("?") === -1 ? "?" : "&";
+  var target = email ? url + sep + "authuser=" + encodeURIComponent(email) : url;
+
   var html = HtmlService.createHtmlOutput(
     '<div style="font-family:sans-serif;font-size:13px;line-height:1.6">' +
-    '<p>이동·크기 조절이 되는 독립 창으로 열립니다.<br>' +
-    '이 시트를 연 구글 계정의 번호를 누르세요. (모르면 1부터 차례로)</p>' +
-    '<p>' + btn(0, "계정 1") + btn(1, "계정 2") + btn(2, "계정 3") + '</p>' +
-    (isDev ? '<p style="color:#b45309">⚠ 아직 테스트 주소(/dev)입니다. 배포 &gt; 새 배포 &gt; 웹 앱으로 배포하세요.</p>' : '') +
-    '</div>'
-  ).setWidth(380).setHeight(isDev ? 230 : 190);
+    '<p id="msg">독립 창을 여는 중…</p>' +
+    '<a id="go" href="#" style="display:none;padding:8px 14px;background:#3b82f6;color:#fff;' +
+    'border-radius:7px;text-decoration:none;font-weight:700">독립 창 열기</a></div>' +
+    '<script>' +
+    'var U=' + JSON.stringify(target) + ';' +
+    'function op(){return window.open(U,"claude_id_panel","width=1100,height=760,resizable=yes,scrollbars=yes");}' +
+    'if(op()){google.script.host.close();}' +
+    'else{document.getElementById("msg").textContent="팝업이 차단됐어요. 아래 버튼을 누르거나, 주소창의 팝업 차단 아이콘에서 항상 허용을 선택하세요.";' +
+    'var a=document.getElementById("go");a.style.display="inline-block";' +
+    'a.onclick=function(){op();google.script.host.close();return false;};}' +
+    '</script>'
+  ).setWidth(380).setHeight(160);
   SpreadsheetApp.getUi().showModalDialog(html, "독립 창으로 열기");
 }
 
