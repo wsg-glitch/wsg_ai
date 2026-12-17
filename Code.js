@@ -4,9 +4,6 @@ function onOpen() {
     .addItem("🖥️ 관제 프로그램 열기 (팝업 창)", "openControlDialog")
     .addItem("🪟 독립 창으로 열기 (이동·크기 조절 가능)", "openStandaloneWindow")
     .addItem("📑 우측 사이드바로 열기", "openControlSidebar")
-    .addSeparator()
-    .addItem("🔐 직원코드 시트 만들기", "menuSetupStaff")
-    .addItem("🔐 새 코드 적용 (해시로 저장)", "menuApplyCodes")
     .addToUi();
 }
 
@@ -201,8 +198,7 @@ function findAccountRow_(sheet, id) {
   return -1;
 }
 
-function addService(name, token) {
-  requireAuth_(token, "admin");
+function addService(name) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -225,8 +221,7 @@ function addService(name, token) {
 
 /* ───────── 데이터 조회 ───────── */
 
-function getDashboardData(token) {
-  requireAuth_(token, "staff");
+function getDashboardData() {
   return dashboardData_();
 }
 
@@ -391,8 +386,7 @@ function ensureMemoHeader_(sheet) {
 }
 
 // 메모 작업 1건: add(추가) / edit(수정) / toggle(체크↔해제) / delete(삭제) / clean(완료된 메모 정리)
-function memoOp(payload, token) {
-  requireAuth_(token, "staff");
+function memoOp(payload) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -455,8 +449,7 @@ function memoOp(payload, token) {
 }
 
 // 메모 처리내역 조회: 최근 순 최대 100건 (id = 화면 표시 이름으로 거르기, 비우면 전체)
-function getMemoHistory(payload, token) {
-  requireAuth_(token, "staff");
+function getMemoHistory(payload) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(MEMO_ARCHIVE);
   var filter = String((payload && payload.id) || "").trim();
@@ -477,8 +470,7 @@ function getMemoHistory(payload, token) {
 
 /* ───────── 신규 ID / 작업 ───────── */
 
-function addNewAccount(payload, token) {
-  requireAuth_(token, "admin");
+function addNewAccount(payload) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -532,8 +524,7 @@ function addNewAccount(payload, token) {
 /* ───────── 상태 변경 (가볍게 {ok:true} 만 반환) ───────── */
 
 // 대기 설정 / 작업 변경 등 상세 변경
-function updateAccountStatus(payload, token) {
-  var who = requireAuth_(token, "staff");
+function updateAccountStatus(payload) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -576,7 +567,7 @@ function updateAccountStatus(payload, token) {
     ]]);
 
     if (history) {
-      history.appendRow([changeDate, changeTime, histId_(id, service), lastTitle, oldStatus, newStatus, withWho_(withBrowser_(note, chatBrowserOf_(sheet, foundRow)), who)]);
+      history.appendRow([changeDate, changeTime, histId_(id, service), lastTitle, oldStatus, newStatus, withBrowser_(note, chatBrowserOf_(sheet, foundRow))]);
     }
 
     return { ok: true };
@@ -587,8 +578,7 @@ function updateAccountStatus(payload, token) {
 
 // 사용 가능 ↔ 사용 중 토글(이력 없음), 대기 해제(이력 기록)
 // 대기가 풀린 시각은 5·6열(재사용 예정일/시간)에 그대로 남겨 두고 정렬에 사용합니다.
-function updateStatusSimple(payload, token) {
-  var who = requireAuth_(token, "staff");
+function updateStatusSimple(payload) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -634,7 +624,7 @@ function updateStatusSimple(payload, token) {
       history.appendRow([
         Utilities.formatDate(now, timezone, "yyyy.MM.dd"),
         Utilities.formatDate(now, timezone, "HH:mm:ss"),
-        histId_(id, service), lastTitle, oldStatus, newStatus, withWho_(withBrowser_(note, chatBrowserOf_(sheet, rowNum)), who)
+        histId_(id, service), lastTitle, oldStatus, newStatus, withBrowser_(note, chatBrowserOf_(sheet, rowNum))
       ]);
     }
 
