@@ -751,6 +751,7 @@
       return '<div class="pop-head"><span class="pop-id" title="' + esc(a.id) + '">' + esc(a.id) + '</span>' +
         '<span class="pop-br' + (a.chatBrowser ? '' : ' none') + '">' + (a.chatBrowser ? esc(a.chatBrowser) : '브라우저 정보 없음') + '</span></div>' +
         '<div class="pop-recent">' + rows + '</div>' +
+        '<div style="margin-top:8px"><button class="pbtn" data-act="note" data-key="' + esc(a.key) + '" title="Claude 데스크톱 앱처럼 자동 기록이 안 될 때 눌러 주세요">대화 기록 남기기</button></div>' +
         '<div class="pop-sec">메모</div>' + memo +
         '<div class="pop-foot">사용버튼 <b class="num">' + (lt != null ? fmtFull(lt) : '기록 없음') + '</b></div>';
     }
@@ -918,6 +919,7 @@
         else setSimple(key, "사용 중", "사용 시작");
       }
       else if (act === "wait") openWait(key);
+      else if (act === "note") noteSave(key);
       else if (act === "cmp") { cmpOpen = !cmpOpen; saveCmp(); renderAll(); }
       else if (act === "memo-open") {
         memoHost = btn.closest("#pop") ? "pop" : "cmp";
@@ -1015,6 +1017,24 @@
           var f1 = document.querySelector('[data-mf="text"]'); if (f1) f1.focus();
           toast("메모를 추가했어요.");
         }
+      });
+    }
+
+    /* ───── 대화 기록 직접 남기기 (데스크톱 앱 사용자) ───── */
+    function noteSave(key) {
+      var a = findAcc(key);
+      if (!a) return;
+      var title = window.prompt("[" + a.service + " / " + a.id + "] 무슨 작업인지 한 줄로 적어 주세요. (비워도 됩니다)", "");
+      if (title === null) return;      // 취소
+      enqueue("noteChat", { id: a.id, service: a.service, title: title }, function (res) {
+        if (!res || !res.ok) return;
+        var cur = findAcc(key);
+        if (cur) {
+          cur.lastChat = res.time; cur.lastTitle = res.title;
+          cur.recent = res.recent; cur.chatBrowser = "데스크톱 앱";
+        }
+        ver++; renderAll();
+        toast("대화 기록을 남겼어요.");
       });
     }
 
