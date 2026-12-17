@@ -258,6 +258,13 @@
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
     .toast.err { background: var(--danger); color: #2b0606; }
 
+    /* 로그인 */
+    .who { color: var(--text); font-weight: 700; }
+    .btn-sm { padding: 4px 10px; font-size: 11px; }
+    .login-bg { display: none; position: fixed; inset: 0; background: var(--bg); justify-content: center; align-items: center; z-index: 300; padding: 12px; }
+    .login-hint { color: var(--muted); font-size: 11.5px; margin: -6px 0 14px; }
+    .login-err { min-height: 1.4em; color: var(--danger); font-size: 12px; margin-top: 4px; font-weight: 600; }
+
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
     @media (max-width: 520px) { .n-id { font-size: 20px; } body { padding: 10px; } }
   </style>
@@ -266,6 +273,7 @@
   <div class="topbar">
     <h1>AI 계정 통합 운영 관제</h1>
     <div class="topbar-right">
+      <span class="who" id="who"></span><button class="btn-ghost btn-sm" id="btnLogout" style="display:none">로그아웃</button>
       <span class="num" id="liveClock"></span>
       <span class="lamp" id="lamp" title="서버 동기화 중"></span>
     </div>
@@ -276,7 +284,7 @@
   <div class="next-bar" id="nextBar"></div>
 
   <div class="toolbar">
-    <button class="btn-primary" data-top="addId">+ 신규 ID 등록</button>
+    <button class="btn-primary" id="btnAddId" data-top="addId">+ 신규 ID 등록</button>
     <button class="btn-ghost" data-top="refresh">새로고침</button>
     <button class="btn-ghost" data-top="memoHist">메모 처리내역</button>
     <span class="hint">카드에 마우스를 올리면 최근 대화·메모가 보여요 (클릭하면 고정) · 정렬: 사용 가능(최근사용 빠른 순) → 사용 대기(재사용 빠른 순) → 사용 중</span>
@@ -363,6 +371,17 @@
       <div class="mh-filter"><label for="mhFilter">ID</label><select id="mhFilter"><option value="">전체</option></select><span>최근 100건 · 읽기 전용 (전체는 시트 “메모처리내역”)</span></div>
       <div class="mh-wrap"><table class="mh-table"><thead><tr><th>처리일시</th><th>ID</th><th>메모</th><th>구분</th><th>걸린 시간</th></tr></thead><tbody id="mhBody"></tbody></table></div>
       <div class="modal-actions"><button class="btn-ghost" data-close="memoHistModal">닫기</button></div>
+    </div>
+  </div>
+
+  <div class="login-bg" id="loginModal">
+    <div class="modal">
+      <h3>AI 계정 통합 운영 관제</h3>
+      <div class="login-hint">이름과 개인 코드를 입력해 주세요.</div>
+      <div class="field"><label for="loginName">이름</label><input type="text" id="loginName" autocomplete="username"></div>
+      <div class="field"><label for="loginCode">개인 코드</label><input type="password" id="loginCode" autocomplete="current-password"></div>
+      <div class="login-err" id="loginErr"></div>
+      <div class="modal-actions"><button class="btn-primary" id="loginGo">로그인</button></div>
     </div>
   </div>
 
@@ -510,10 +529,11 @@
         })
         .withFailureHandler(function (err) {
           running = false; setLamp();
+          if (isAuthErr(err)) { queue = []; showLogin(); return; }
           toast((err && err.message) ? err.message : "서버 오류", true);
           queue = [];
           loadData(true);       // 실패하면 시트 기준으로 화면 복구
-        })[job.fn](job.arg);
+        })[job.fn](job.arg, TOKEN);
     }
 
     function loadData(force) {
@@ -528,9 +548,10 @@
         })
         .withFailureHandler(function (err) {
           loading = false; setLamp();
+          if (isAuthErr(err)) { showLogin(); return; }
           toast("불러오기 실패: " + ((err && err.message) || ""), true);
         })
-        .getDashboardData();
+        .getDashboardData(TOKEN);
     }
 
     /* ───── 화면에서 즉시 반영(낙관적 업데이트) ───── */
@@ -617,7 +638,7 @@
         var n = S.accounts.filter(function (a) { return a.service === svc; }).length;
         html += '<button class="tab' + (view === svc ? " on" : "") + '" data-tab="' + esc(svc) + '"><span class="dot" style="background:' + svcColor(svc) + '"></span>' + esc(svc) + ' <span class="cnt num">' + n + '</span></button>';
       });
-      html += '<button class="tab tab-add" data-top="addSvc">+ 서비스 추가</button>';
+      if (isAdmin()) html += '<button class="tab tab-add" data-top="addSvc">+ 서비스 추가</button>';
       $("tabs").innerHTML = html;
     }
 
@@ -1029,7 +1050,7 @@
         .withFailureHandler(function (err) {
           $("mhBody").innerHTML = '<tr><td colspan="5" class="mh-empty">불러오기 실패: ' + esc((err && err.message) || "") + '</td></tr>';
         })
-        .getMemoHistory({ id: want });
+        .getMemoHistory({ id: want }, TOKEN);
     }
     $("mhFilter").addEventListener("change", loadMemoHist);
 
@@ -1203,8 +1224,78 @@
 
     /* 시작 */
     setInterval(tick, 1000);
-    setInterval(function () { loadData(false); }, 45000);   // 다른 곳에서 시트를 고쳐도 반영
-    loadData(true);
+    /* ───── 로그인 (개인 코드) ───── */
+    var TOKEN = "", ME = null;
+    var SESS_KEY = "aiCtlSess", NOBYPASS_KEY = "aiCtlNoBypass";
+    try { var ss0 = JSON.parse(sessionStorage.getItem(SESS_KEY) || "null"); if (ss0 && ss0.token) TOKEN = ss0.token; } catch (e) {}
+    function isAdmin() { return !!(ME && ME.role === "admin"); }
+    function isAuthErr(err) { return !!(err && err.message && String(err.message).indexOf("AUTH_REQUIRED") !== -1); }
+    function applyMe() {
+      $("who").textContent = ME ? ME.name + (isAdmin() ? " · 관리자" : "") : "";
+      var lo = $("btnLogout");
+      lo.style.display = ME ? "" : "none";
+      lo.textContent = (ME && ME.bypass) ? "로그아웃(시험)" : "로그아웃";
+      $("btnAddId").style.display = isAdmin() ? "" : "none";
+    }
+    function showLogin(msg) {
+      ME = null; TOKEN = "";
+      try { sessionStorage.removeItem(SESS_KEY); } catch (e) {}
+      popHide(true);
+      S = { accounts: [], logs: [], services: [] };   // 로그아웃·만료 시 화면에 남은 데이터를 지움
+      renderAll(); applyMe();
+      $("loginErr").textContent = msg || "";
+      $("loginModal").style.display = "flex";
+      $("loginName").focus();
+    }
+    function enterApp(me) {
+      ME = me; applyMe();
+      $("loginModal").style.display = "none"; $("loginCode").value = "";
+      loadData(true);
+    }
+    function startSession() {                 // 화면을 열 때 로그인 상태 확인 (시트 메뉴로 연 소유자는 코드 없이 관리자)
+      var nb = false;
+      try { nb = sessionStorage.getItem(NOBYPASS_KEY) === "1"; } catch (e) {}
+      google.script.run
+        .withSuccessHandler(function (r) {
+          if (r && r.ok) enterApp({ name: r.name, role: r.role, bypass: r.bypass });
+          else showLogin();
+        })
+        .withFailureHandler(function () { showLogin("서버에 연결하지 못했어요. 새로고침해 주세요."); })
+        .whoAmI(TOKEN, nb);
+    }
+    function doLogin() {
+      var n = $("loginName").value.trim(), c = $("loginCode").value;
+      if (!n || !c) { $("loginErr").textContent = "이름과 코드를 입력해 주세요."; return; }
+      $("loginGo").disabled = true; $("loginErr").textContent = "";
+      google.script.run
+        .withSuccessHandler(function (r) {
+          $("loginGo").disabled = false;
+          if (r && r.ok) {
+            TOKEN = r.token;
+            try { sessionStorage.setItem(SESS_KEY, JSON.stringify({ token: r.token })); sessionStorage.removeItem(NOBYPASS_KEY); } catch (e) {}
+            enterApp({ name: r.name, role: r.role });
+          } else {
+            $("loginErr").textContent = (r && r.error) || "로그인하지 못했어요.";
+            $("loginCode").value = ""; $("loginCode").focus();
+          }
+        })
+        .withFailureHandler(function (err) { $("loginGo").disabled = false; $("loginErr").textContent = "서버 오류: " + ((err && err.message) || ""); })
+        .login(n, c);
+    }
+    $("loginGo").addEventListener("click", doLogin);
+    $("loginName").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("loginCode").focus(); } });
+    $("loginCode").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); doLogin(); } });
+    $("btnLogout").addEventListener("click", function () {
+      var t = TOKEN, bypass = !!(ME && ME.bypass);
+      try { google.script.run.logout(t); } catch (e) {}
+      try { if (bypass) sessionStorage.setItem(NOBYPASS_KEY, "1"); } catch (e) {}   // 소유자도 로그인 화면을 시험할 수 있게
+      queue = [];
+      showLogin();
+    });
+
+    setInterval(function () { if (!document.hidden && ME) loadData(false); }, 45000);   // 화면이 보일 때만 시트의 변경을 반영
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && ME) loadData(false); });
+    startSession();
   </script>
 </body>
 </html>
