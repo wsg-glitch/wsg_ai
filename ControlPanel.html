@@ -273,13 +273,12 @@
 
   <div class="tabs" id="tabs"></div>
 
-  <div class="next-bar" id="nextBar"></div>
 
   <div class="toolbar">
     <button class="btn-primary" id="btnAddId" data-top="addId">+ 신규 ID 등록</button>
     <button class="btn-ghost" data-top="refresh">새로고침</button>
     <button class="btn-ghost" data-top="memoHist">메모 처리내역</button>
-    <span class="hint">카드에 마우스를 올리면 최근 대화·메모가 보여요 (클릭하면 고정) · 정렬: 사용 가능(최근사용 빠른 순) → 사용 대기(재사용 빠른 순) → 사용 중</span>
+    <span class="hint">카드에 마우스를 올리면 최근 대화·메모가 보여요 (클릭하면 고정) · 정렬: 사용 가능(최근사용 빠른 순) → 사용 중(최근사용 빠른 순) → 사용 대기(남은 시간 적은 순)</span>
   </div>
 
   <div id="sections"></div>
@@ -465,9 +464,7 @@
        3) 사용 중   : '사용'을 늦게 누른 카드가 앞 */
     var RECENT_NEWEST_FIRST = false;   // true 로 바꾸면 사용 가능이 "최근에 쓴 카드"가 앞
 
-    function tier(a) { return a.status === "사용 가능" ? 0 : a.status === "사용 대기" ? 1 : 2; }
-    // 사용 버튼을 누른 시각 (= 상태가 사용 중으로 바뀐 시각)
-    function usedMs(a) { var t = startMs(a); return t == null ? -Infinity : t; }
+    function tier(a) { return a.status === "사용 가능" ? 0 : a.status === "사용 중" ? 1 : 2; }
     // 최근사용: 시트 B열(실제 대화 시각). 기록이 없으면 -Infinity
     function recentMs(a) { var t = stampMs(a.lastChat); return t == null ? -Infinity : t; }
     function sortedAccounts(svc) {
@@ -475,15 +472,13 @@
         var ta = tier(a), tb = tier(b);
         if (ta !== tb) return ta - tb;
         var x, y;
-        if (ta === 0) {                       // 사용 가능: 최근사용이 빠른 것 먼저
-          x = recentMs(a); y = recentMs(b);
-          if (RECENT_NEWEST_FIRST) { var tmp = x; x = y; y = tmp; }
-        } else if (ta === 1) {                // 대기: 재사용 가능 시각이 빠른 것 먼저
+        if (ta === 2) {                       // 대기: 남은 시간 적은 것 먼저
           x = targetMs(a); y = targetMs(b);
           x = x == null ? Infinity : x;
           y = y == null ? Infinity : y;
-        } else {                              // 사용 중: 사용을 늦게 누른 것 먼저
-          x = usedMs(b); y = usedMs(a);
+        } else {                              // 사용 가능·사용 중: 최근사용 시각이 이른 것 먼저
+          x = recentMs(a); y = recentMs(b);
+          if (RECENT_NEWEST_FIRST) { var tmp = x; x = y; y = tmp; }
         }
         if (x !== y) return x < y ? -1 : 1;
         return a.id.localeCompare(b.id, "ko");
@@ -577,19 +572,18 @@
       renderTabs();
 
       var svcs = viewServices();
-      var nextHtml = "", secHtml = "";
+      var secHtml = "";
       svcs.forEach(function (svc) {
         var list = sortedAccounts(svc);
         var ok = list.filter(function (a) { return a.status === "사용 가능"; });
         var wait = list.filter(function (a) { return a.status === "사용 대기"; });
         var busy = list.filter(function (a) { return a.status === "사용 중"; });
-        nextHtml += nextHtmlFor(svc, ok, wait);
 
         secHtml += '<section class="sec"><div class="sec-head"><div class="sec-title"><span class="dot" style="background:' + svcColor(svc) + '"></span>' + esc(svc) + '</div>' +
           '<div class="sec-chips">' +
           '<span class="mini"><i style="background:var(--ok)"></i>사용 가능 <b class="num">' + ok.length + '</b></span>' +
-          '<span class="mini"><i style="background:var(--wait)"></i>대기 <b class="num">' + wait.length + '</b></span>' +
           '<span class="mini"><i style="background:var(--busy)"></i>사용 중 <b class="num">' + busy.length + '</b></span>' +
+          '<span class="mini"><i style="background:var(--wait)"></i>대기 <b class="num">' + wait.length + '</b></span>' +
           (list.filter(function (a) { return activeMemoCount(a) > 0; }).length ? '<span class="mini"><i style="background:#c084fc"></i>메모 있는 계정 <b class="num">' + list.filter(function (a) { return activeMemoCount(a) > 0; }).length + '</b></span>' : '') +
           '</div></div><div class="grid">' +
           (list.length ? list.map(function (a, i) { return cardHtml(a, i, a === (ok[0] || wait[0])); }).join("") :
@@ -599,7 +593,6 @@
           '</section>';
       });
       if (!svcs.length) secHtml = '<div class="empty">서비스가 없습니다. “+ 서비스 추가”로 만들어 주세요.</div>';
-      $("nextBar").innerHTML = nextHtml;
       $("sections").innerHTML = secHtml;
 
       $("logBody").innerHTML = S.logs.map(function (l) {
@@ -619,26 +612,6 @@
       });
       html += '<button class="tab tab-add" data-top="addSvc">+ 서비스 추가</button>';
       $("tabs").innerHTML = html;
-    }
-
-    function nextHtmlFor(svc, ok, wait) {
-      var dot = '<span class="dot" style="background:' + svcColor(svc) + '"></span>';
-      if (ok.length) {
-        return '<div class="next-item"><div style="min-width:0"><div class="n-label">' + dot + esc(svc) + ' · 지금 쓸 ID</div>' +
-          '<div class="n-id" title="' + esc(ok[0].id) + '">' + esc(ok[0].id) + '</div>' +
-          (ok[0].lastTitle ? '<div class="n-title" title="' + esc(ok[0].lastTitle) + '">' + esc(ok[0].lastTitle) + '</div>' : '') +
-          '<div class="n-sub">사용 가능 ' + ok.length + '개</div></div></div>';
-      }
-      if (wait.length) {
-        var t = targetMs(wait[0]);
-        return '<div class="next-item is-wait"><div style="min-width:0"><div class="n-label">' + dot + esc(svc) + ' · 가장 먼저 열리는 ID</div>' +
-          '<div class="n-id" title="' + esc(wait[0].id) + '">' + esc(wait[0].id) + '</div>' +
-          '<div class="n-sub">' + (t ? fmtAt(t) + "에 사용 가능" : "해제 시간 미설정") + '</div></div>' +
-          '<div class="n-clock num" data-nkey="' + esc(wait[0].key) + '"></div></div>';
-      }
-      return '<div class="next-item is-none"><div style="min-width:0"><div class="n-label">' + dot + esc(svc) + ' · 다음에 쓸 ID</div>' +
-        '<div class="n-id" style="font-size:16px;color:var(--muted)">사용할 수 있는 ID가 없어요</div>' +
-        '<div class="n-sub">사용 중인 계정이 끝나면 여기에 표시됩니다.</div></div></div>';
     }
 
     // 메모: 활성(체크 전) 개수
